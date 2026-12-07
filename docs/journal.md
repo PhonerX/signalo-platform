@@ -117,6 +117,33 @@ La version 1.0.0 constitue une référence validée par les tests unitaires avan
 
 Aucune modification de la formule AWS Free account plan ni création de ressources d'infrastructure n'a été effectuée pendant cette étape.
 
+## 07/12/2026 — Sécurisation du dépôt GitHub public
+
+**Ce qui a été réalisé :**
+
+- Création du fichier `.gitignore` à la racine du dépôt.
+- Exclusion des états Terraform, plans de déploiement, fichiers de variables sensibles, identifiants locaux et clés privées.
+- Conservation du fichier `.terraform.lock.hcl` pour garantir la reproductibilité des versions des fournisseurs Terraform.
+- Analyse de l'historique Git avec Gitleaks v8.30.1, exécuté dans un conteneur Docker depuis AWS CloudShell.
+
+**Résultats :**
+
+- 6 commits analysés.
+- 403,67 Ko de données analysées.
+- Aucun secret détecté.
+- Code de retour : 0.
+
+**Décisions et raisons :**
+
+Le dépôt étant public, un contrôle des secrets sera intégré à la future chaîne CI/CD. Le fichier `.gitignore` constitue une mesure préventive complémentaire.
+
+L'absence de détection par Gitleaks ne garantit pas l'absence absolue de données sensibles. Les fichiers et captures d'écran doivent également être contrôlés avant publication.
+
+**Preuves :**
+
+- `.gitignore`
+- `evidence/ET-12-gitleaks.txt`
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet
