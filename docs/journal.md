@@ -31,6 +31,67 @@ Le budget du compte personnel est indépendant du budget de 700 € HT mensuels 
 - `evidence/ET-15-budget.png`
 - `evidence/ET-15-budget-alerts.png`
 
+## 07/12/2026 — Validation des tests de Signalo 1.0.0
+
+**Ce qui a été réalisé**
+
+Exécution des tests unitaires de la version originale de Signalo 1.0.0 dans AWS CloudShell, région Europe (Paris), à l'aide d'un conteneur Docker Python 3.12.
+
+- Python : 3.12.16
+- Pytest : 8.4.2
+- Résultat : 13 tests réussis, aucun échec.
+- Durée d'exécution des tests : 0,11 seconde.
+- Aucun changement apporté au code source.
+
+**Services nécessaires à l'application en fonctionnement**
+
+| Service | Exigence |
+|---|---|
+| Python | Version 3.12 |
+| PostgreSQL | Version 15 ou supérieure, port 5432 |
+| Redis | Version 7 ou supérieure, port 6379 |
+| Stockage des photos | Amazon S3 dans l'architecture retenue |
+
+**Processus applicatifs**
+
+| Processus | Commande | Port |
+|---|---|---|
+| Migration | `python -m signalo migrate` | Aucun |
+| Web | `gunicorn --bind 0.0.0.0:8000 --workers 1 --threads 4 "signalo.web:create_app()"` | 8000 |
+| Worker | `python -m signalo worker` | 9101 (métriques) |
+
+**Variables d'environnement**
+
+| Variable | Configuration attendue |
+|---|---|
+| `DATABASE_URL` | Connexion PostgreSQL |
+| `REDIS_URL` | Connexion Redis |
+| `AGENT_PASSWORD` | Mot de passe de l'espace agents |
+| `STORAGE_BACKEND` | `s3` |
+| `S3_BUCKET` | Bucket propre à l'environnement |
+| `AWS_REGION` | `eu-west-3` |
+| `MAX_PHOTO_MB` | 8 par défaut |
+| `SIGNALO_ENV` | Nom de l'environnement |
+| `LOG_LEVEL` | `INFO` par défaut |
+| `WORKER_METRICS_PORT` | 9101 |
+
+Les variables `UPLOAD_DIR` et `S3_ENDPOINT_URL` sont réservées respectivement au stockage local et aux besoins de test.
+
+**Ordre de démarrage**
+
+1. Rendre disponibles PostgreSQL, Redis et S3.
+2. Configurer les variables d'environnement et les autorisations IAM.
+3. Vérifier la configuration avec `python -m signalo check-config`.
+4. Exécuter les migrations de la base de données.
+5. Démarrer les processus web et worker après réussite des migrations.
+6. Contrôler les endpoints `/health`, `/ready` et `/metrics`.
+
+**Conclusion**
+
+La version 1.0.0 constitue une référence validée par les tests unitaires avant conteneurisation et déploiement. Ces tests ne nécessitent aucun service externe et ne constituent pas encore une validation de l'infrastructure cible.
+
+**Preuve :** `evidence/ET-05-tests-1.0.0.txt`.
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet
