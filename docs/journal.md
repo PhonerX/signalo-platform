@@ -92,6 +92,31 @@ La version 1.0.0 constitue une référence validée par les tests unitaires avan
 
 **Preuve :** `evidence/ET-05-tests-1.0.0.txt`.
 
+## 07/12/2026 — Renforcement de la sécurité du compte AWS
+
+**Ce qui a été réalisé :**
+
+- Vérification de l'activation du MFA sur le compte root.
+- Vérification de l'absence de clés d'accès du compte root.
+- Vérification de l'existence d'un utilisateur IAM distinct disposant des droits d'administration.
+- Activation du MFA sur cet utilisateur IAM.
+- Audit des clés d'accès existantes et de leurs dernières dates d'utilisation.
+- Désactivation des quatre clés d'accès actives devenues inutiles.
+- Vérification finale : aucune clé d'accès IAM active, cinq clés inactives.
+- Validation de l'accès administratif à AWS depuis CloudShell après désactivation des clés.
+
+**Décisions et raisons :**
+
+- Réserver le compte root aux opérations qui nécessitent spécifiquement ses privilèges.
+- Privilégier les identifiants temporaires fournis par AWS CloudShell pour les opérations de déploiement.
+- Ne pas stocker de clés d'accès AWS dans le dépôt GitHub.
+- Appliquer le principe du moindre privilège aux rôles techniques de la future infrastructure.
+- Conserver provisoirement les anciens utilisateurs IAM et leurs clés désactivées afin de préserver la réversibilité.
+
+**Résultat :** contrôles de sécurité du compte personnel validés avant le provisionnement de l'infrastructure Signalo.
+
+Aucune modification de la formule AWS Free account plan ni création de ressources d'infrastructure n'a été effectuée pendant cette étape.
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet
