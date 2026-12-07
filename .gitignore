@@ -1,0 +1,57 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+tfplan.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Conserver le verrouillage des versions Terraform
+!.terraform.lock.hcl
+
+# Variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Identifiants AWS et Kubernetes
+.aws/
+.kube/
+credentials
+credentials.csv
+kubeconfig
+kubeconfig.*
+
+# Secrets et clés privées
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.yaml
+secrets.yml
+secret-values.yaml
+secrets.local/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.coverage
+htmlcov/
+
+# Fichiers temporaires
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
