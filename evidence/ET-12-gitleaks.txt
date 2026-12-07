@@ -1,0 +1,24 @@
+Unable to find image 'ghcr.io/gitleaks/gitleaks:v8.30.1' locally
+v8.30.1: Pulling from gitleaks/gitleaks
+d49a2dee86fb: Pulling fs layer
+d92b655ae8e2: Pulling fs layer
+61fdfd7c0175: Pulling fs layer
+a43ab0c74cc4: Pulling fs layer
+a43ab0c74cc4: Waiting
+d49a2dee86fb: Verifying Checksum
+d49a2dee86fb: Download complete
+d92b655ae8e2: Verifying Checksum
+d92b655ae8e2: Download complete
+61fdfd7c0175: Verifying Checksum
+61fdfd7c0175: Download complete
+d49a2dee86fb: Pull complete
+a43ab0c74cc4: Verifying Checksum
+a43ab0c74cc4: Download complete
+d92b655ae8e2: Pull complete
+61fdfd7c0175: Pull complete
+a43ab0c74cc4: Pull complete
+Digest: sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+Status: Downloaded newer image for ghcr.io/gitleaks/gitleaks:v8.30.1
+10:30AM INF 6 commits scanned.
+10:30AM INF scanned ~403672 bytes (403.67 KB) in 399ms
+10:30AM INF no leaks found
