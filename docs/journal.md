@@ -14,6 +14,23 @@ Les entrées décrivent les travaux réellement réalisés. Les tests et preuves
 
 **Compétences.** Travaux de conception préparatoires ; aucune compétence de mise en œuvre n'est déclarée démontrée à ce stade.
 
+## 07/12/2026 — Protection budgétaire du compte AWS
+
+- Vérification du compte AWS personnel : formule Free account plan avec crédits promotionnels.
+- Création d'un budget mensuel récurrent de 20 USD dédié à la surveillance des coûts du compte de démonstration.
+- Configuration des alertes de consommation réelle à 50 %, 85 % et 100 %, ainsi que d'une alerte prévisionnelle à 100 %.
+- Vérification de l'adresse électronique destinataire des notifications.
+- Contrôle du statut du budget et de ses seuils : aucun dépassement constaté.
+- Suivi complémentaire du solde des crédits promotionnels, leur exclusion du calcul du budget n'ayant pas pu être confirmée.
+
+**Règle d'exploitation :** supprimer les ressources temporaires après les sessions de tests lorsqu'elles ne sont plus nécessaires et contrôler régulièrement la consommation des crédits. Le budget AWS constitue un mécanisme d'alerte et non un plafond bloquant.
+
+Le budget du compte personnel est indépendant du budget de 700 € HT mensuels de Valombre Agglomération. Aucun crédit promotionnel n'est intégré à l'estimation des coûts de production.
+
+**Preuves :**
+- `evidence/ET-15-budget.png`
+- `evidence/ET-15-budget-alerts.png`
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet
