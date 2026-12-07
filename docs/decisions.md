@@ -1,6 +1,6 @@
 # Décisions techniques
 
-Version de travail — 06/12/2026. D-01 validée par le candidat ; D-02 validée par le candidat ; D-03 validée par le candidat ; D-04 validée par le candidat et amendée par D-15 ; D-05 validée par le candidat ; D-06 validée par le candidat ; D-07 validée par le candidat sous réserve des vérifications techniques et budgétaires ; D-08 validée par le candidat ; D-09 validée par le candidat ; D-10 validée par le candidat ; D-11 validée par le candidat ; D-12 validée par le candidat ; D-13 validée par le candidat ; D-14 validée par le candidat (option A, expérimentation avec GitHub Free et AWS Free Tier) ; D-15 validée par le candidat ; D-16 validée par le candidat ; faisabilité globale à confirmer par l'estimation des coûts et les tests d'acceptation du cahier des charges v1.0. Principe directeur : privilégier les solutions les plus simples qui satisfont toutes les exigences.
+Version de travail — 06/12/2026. D-01 validée par le candidat ; D-02 validée par le candidat ; D-03 validée par le candidat ; D-04 validée par le candidat et amendée par D-15 ; D-05 validée par le candidat ; D-06 validée par le candidat ; D-07 validée par le candidat sous réserve des vérifications techniques et budgétaires ; D-08 validée par le candidat ; D-09 validée par le candidat ; D-10 validée par le candidat ; D-11 validée par le candidat ; D-12 validée par le candidat ; D-13 validée par le candidat ; D-14 validée par le candidat (option A. CodeConnections, CodePipeline V2 et CodeBuild à la demande ; ECR privé immuable. Dépôt GitHub privé pour la cible client, dépôt pédagogique public pour faciliter la revue (amendement du 07/12/2026). Démonstration adaptée au Free Tier.) ; D-15 validée par le candidat ; D-16 validée par le candidat ; faisabilité globale à confirmer par l'estimation des coûts et les tests d'acceptation du cahier des charges v1.0. Principe directeur : privilégier les solutions les plus simples qui satisfont toutes les exigences.
 
 ## Estimation AWS officielle — tâche 4 (06/12/2026)
 
@@ -216,6 +216,24 @@ Version de travail — 06/12/2026. D-01 validée par le candidat ; D-02 validée
 - GitHub privé dans A ne nécessite pas abonnement Enterprise pour l’approbation prod AWS. Pour équipe réelle, prévoir protections de branche/revue de code (GitHub Team si nécessaire pour dépôt privé) ; hypothèse 3 sièges à 4 USD/personne/mois = 11,11 € additionnels, hors coûts AWS, si non souscrits ; nombre réel de contributeurs et licence à confirmer. Si plan Free en démonstration, limiter écriture au mainteneur identifié, protéger pipeline et prod via IAM, documenter absence de protection native branche privée. Aucun abonnement payant engagé. Choix A validé le 06/12/2026, coûts et disponibilité des services à confirmer.
 
 - Adaptation pédagogique validée : GitHub Free (dépôt privé) et AWS Free Tier, sans abonnement payant GitHub ni passage volontaire au plan AWS payant. Le choix cible demeure inchangé et chiffré sans crédits. Développer et vérifier localement Docker, Kind et Terraform (validate/plan selon les prérequis), utiliser CodeBuild general1.small pour les essais légers et limiter les exécutions en fonction des quotas réellement disponibles : CodeBuild 100 min/mois sur types éligibles, CodePipeline V2 100 min d’actions/mois, approbation manuelle non facturée. Les frais liés aux autres services peuvent s’appliquer. Confirmer le type de compte, l’éligibilité aux crédits, leur solde et échéance, les services/fonctionnalités réellement accessibles en Paris (en particulier CodeConnections, VPC, EKS, IAM, accès et audit), avant tout provisionnement. Éviter les fonctions susceptibles de modifier le plan de compte. Ne pas contourner les limites de l’offre ; si un service indisponible bloque une preuve exigée, demander accès pédagogique à l’école ou discuter une alternative avant changement de plan. Enchaîner sessions courtes de test, budget d’exercice et marge, suivi du solde, destruction contrôlée des ressources facturables inutilisées et vérification de leur disparition (y compris NAT, volumes, ALB, bases, snapshots, endpoints et IP) ; ne jamais supprimer les preuves, sauvegarder code et preuves anonymisées localement avant destruction/expiration. Un budget AWS en alerte ne constitue pas un plafond dur. Tests locaux ou à capacité réduite utiles pour préparer mais distincts des tests d’acceptation sur l’architecture cible ; consigner différences et limites. Aucun test, changement de compte, achat ou déploiement réalisé. Ne pas inclure de solde personnel ni de crédits promotionnels dans l'estimation client.
+### Amendement du 07/12/2026 — Visibilité du dépôt pédagogique
+
+Le candidat a choisi de rendre public le dépôt GitHub `signalo-platform` afin de faciliter la consultation des travaux et leur revue par d'autres apprenants ou évaluateurs.
+
+Cet amendement remplace les mentions de dépôt privé concernant l'adaptation pédagogique initiale de D-14.
+
+- **Dépôt pédagogique :** public, avec GitHub Free.
+- **Plateforme cible de Valombre Agglomération :** dépôt privé recommandé.
+- **Protection des informations :** exclusion des secrets, identifiants, états Terraform, données personnelles et configurations sensibles.
+- **Code source fourni :** publication uniquement si les droits de diffusion le permettent. À défaut, conservation dans un emplacement privé autorisé et adaptation de la source CI/CD.
+- **Contrôles préventifs :** fichier `.gitignore`, analyse Gitleaks et contrôle des documents avant publication.
+- **Sécurité CI/CD :** maintien des rôles IAM distincts, du registre ECR privé et de l'approbation humaine avant déploiement en production.
+
+Le choix architectural CodePipeline et CodeBuild reste inchangé. Aucun abonnement supplémentaire n'est engagé et aucune modification de l'estimation AWS du client n'est nécessaire.
+
+**Résultat du contrôle initial :** six commits analysés par Gitleaks v8.30.1, aucun secret détecté.
+
+**Preuve :** `evidence/ET-12-gitleaks.txt`.
 
 ## D-15 — Configuration retenue, conditions et limites
 
