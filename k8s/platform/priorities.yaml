@@ -1,0 +1,15 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: signalo-test
+value: 1000
+globalDefault: false
+description: "Priorite des workloads de recette"
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: signalo-prod
+value: 10000
+globalDefault: false
+description: "Priorite des workloads de production"
