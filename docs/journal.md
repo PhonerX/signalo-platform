@@ -184,6 +184,58 @@ Ces difficultés ont été résolues en utilisant le répertoire de travail appr
 
 La tâche S1-03 reste ouverte jusqu'à la réalisation et à la validation de l'infrastructure réseau.
 
+## 08/12/2026 — Déploiement et reproductibilité du réseau AWS
+
+**Ce qui a été réalisé :**
+
+- Création du code Terraform de l'infrastructure réseau partagée.
+- Mise en place du VPC et des huit sous-réseaux répartis sur deux zones de disponibilité.
+- Configuration des tables de routage, de l'Internet Gateway et du Gateway Endpoint S3.
+- Création des groupes de sécurité selon les flux autorisés.
+- Validation des plans Terraform avec et sans NAT Gateways.
+- Déploiement et vérification des 48 ressources du réseau de base.
+- Destruction contrôlée des 48 ressources, sans suppression du backend S3.
+- Reconstruction du réseau à partir du même code Terraform.
+- Vérification finale de l'absence de dérive : code de retour 0.
+
+**Décisions et raisons :**
+
+Le réseau respecte le plan d'adressage défini dans D-12.
+
+Les NAT Gateways sont rendues optionnelles pour les essais
+pédagogiques afin de préserver les crédits AWS du compte
+personnel. L'architecture cible de Valombre Agglomération
+reste inchangée et prévoit une NAT Gateway par zone.
+
+**Difficultés rencontrées :**
+
+- Une première commande de vérification classait
+  incorrectement les routes du Gateway Endpoint S3.
+  La commande a été corrigée et les routes vérifiées.
+- Les règles de sortie des nœuds apparaissaient regroupées
+  par port dans AWS CLI. Une interrogation des règles
+  individuelles a confirmé les cinq règles attendues.
+
+**Résultat :**
+
+Le cycle de création, destruction et reconstruction de
+l'infrastructure réseau de base est validé. Le backend
+Terraform reste opérationnel.
+
+Le réseau de base est conservé pour la suite du projet.
+Les NAT Gateways restent désactivées.
+
+**Preuves :**
+
+- `infra/shared/`
+- `evidence/ET-13-terraform-network.txt`
+
+**Compétences mises en pratique :**
+
+Infrastructure as Code, segmentation réseau, routage AWS,
+sécurisation des flux, maîtrise des coûts, contrôle de
+dérive et reproductibilité de l'infrastructure.
+
 
 ## Modèle pour les prochaines séances
 
