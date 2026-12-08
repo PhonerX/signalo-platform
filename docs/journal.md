@@ -144,7 +144,6 @@ L'absence de détection par Gitleaks ne garantit pas l'absence absolue de donné
 - `.gitignore`
 - `evidence/ET-12-gitleaks.txt`
 
-:::writing{variant="document" id="58322"}
 ## 08/12/2026 — Initialisation et sécurisation du backend Terraform
 
 **Ce qui a été réalisé :**
@@ -184,7 +183,7 @@ Ces difficultés ont été résolues en utilisant le répertoire de travail appr
 **Compétences mises en pratique :** Infrastructure as Code, gestion du state Terraform, sécurisation du stockage AWS, diagnostic d'erreurs et vérification de la conformité de l'infrastructure.
 
 La tâche S1-03 reste ouverte jusqu'à la réalisation et à la validation de l'infrastructure réseau.
-:::
+
 
 ## Modèle pour les prochaines séances
 
