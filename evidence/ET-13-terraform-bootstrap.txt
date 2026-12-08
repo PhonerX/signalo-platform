@@ -1,0 +1,58 @@
+:::writing{variant="document" id="58321"}
+SIGNALO — Validation du backend Terraform
+
+Date : 08/12/2026
+Tâche : S1-03
+Décision d'architecture : D-05
+Région AWS : eu-west-3 (Paris)
+
+ENVIRONNEMENT
+
+- Terraform : 1.17.3
+- Fournisseur AWS : 6.75.0
+- Exécution : AWS CloudShell
+
+VALIDATION INITIALE
+
+- terraform init : succès
+- terraform validate : succès
+- terraform plan : 6 créations, 0 modification, 0 suppression
+- terraform apply : 6 ressources créées
+
+CONTRÔLES DE SÉCURITÉ S3
+
+- Région : eu-west-3
+- Versioning : Enabled
+- BlockPublicAcls : true
+- IgnorePublicAcls : true
+- BlockPublicPolicy : true
+- RestrictPublicBuckets : true
+- Chiffrement : AES256
+- IsPublic : false
+- ObjectOwnership : BucketOwnerEnforced
+- Requêtes non sécurisées : Deny (aws:SecureTransport = false)
+
+MIGRATION DU STATE
+
+- Sauvegarde locale préalable : effectuée
+- Migration du backend local vers S3 : réussie
+- Ressources présentes dans le state après migration : 6
+- Clé S3 : bootstrap/terraform.tfstate
+- Taille du state distant : 8 930 octets
+- Chiffrement du state distant : AES256
+
+VÉRIFICATION APRÈS MIGRATION
+
+- terraform plan : aucune modification nécessaire
+- Code de retour : 0
+- Versions du fichier de verrouillage : 2
+- Marqueurs de suppression du verrouillage : 2
+
+CONCLUSION
+
+Backend S3 opérationnel, privé, chiffré, versionné et doté du verrouillage natif Terraform.
+
+La création et la libération des verrous sont attestées par l'historique S3. Aucun test d'accès concurrent n'a été réalisé.
+
+Les identifiants des ressources AWS et le contenu du state ne sont pas publiés.
+:::
