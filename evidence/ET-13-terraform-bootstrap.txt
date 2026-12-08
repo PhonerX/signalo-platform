@@ -1,4 +1,3 @@
-:::writing{variant="document" id="58321"}
 SIGNALO — Validation du backend Terraform
 
 Date : 08/12/2026
@@ -55,4 +54,3 @@ Backend S3 opérationnel, privé, chiffré, versionné et doté du verrouillage 
 La création et la libération des verrous sont attestées par l'historique S3. Aucun test d'accès concurrent n'a été réalisé.
 
 Les identifiants des ressources AWS et le contenu du state ne sont pas publiés.
-:::
