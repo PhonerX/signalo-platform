@@ -1,0 +1,124 @@
+SIGNALO — Validation de l'infrastructure réseau Terraform
+
+Date : 08/12/2026
+Tâche : S1-03 — Initialiser Terraform et le réseau AWS
+Région : eu-west-3 (Paris)
+Décisions : D-05, D-12
+Exigences : EF-07, ET-01, ET-03, ET-12, ET-13
+
+1. ENVIRONNEMENT
+
+Terraform : 1.17.3
+Fournisseur AWS : 6.75.0
+Backend : S3 avec chiffrement, versioning et verrouillage natif.
+
+2. VALIDATION DES PLANS
+
+Plan réseau de base :
+48 to add, 0 to change, 0 to destroy.
+
+Plan réseau cible avec NAT Gateways :
+54 to add, 0 to change, 0 to destroy.
+
+Le plan cible comprend six ressources supplémentaires :
+- 2 NAT Gateways
+- 2 Elastic IPs
+- 2 routes par défaut vers les NAT Gateways
+
+Seul le plan réseau de base a été appliqué afin de
+préserver les crédits AWS du compte pédagogique.
+
+3. INVENTAIRE DU RÉSEAU DÉPLOYÉ
+
+VPC : 10.20.0.0/16
+Zones : eu-west-3a et eu-west-3b
+
+Sous-réseaux :
+signalo-public-a      10.20.0.0/24
+signalo-public-b      10.20.1.0/24
+signalo-app-a         10.20.16.0/20
+signalo-app-b         10.20.32.0/20
+signalo-test-data-a   10.20.64.0/24
+signalo-test-data-b   10.20.65.0/24
+signalo-prod-data-a   10.20.66.0/24
+signalo-prod-data-b   10.20.67.0/24
+
+Attribution automatique d'IP publiques : désactivée.
+Tables de routage : 5 explicites + 1 par défaut.
+Associations de sous-réseaux : 8.
+Internet Gateway : 1.
+Gateway Endpoint S3 : 1, état available.
+Tables applicatives associées au Gateway Endpoint : 2.
+NAT Gateways : 0.
+
+4. CONTRÔLES DE SÉCURITÉ
+
+Groupe de sécurité par défaut : aucune règle.
+Groupe d'administration : aucune règle à ce stade.
+
+Entrées publiques autorisées :
+- ALB : TCP 80
+- ALB : TCP 443
+
+Aucun port d'administration ou de base de données
+ouvert à toutes les adresses Internet.
+
+Sorties des nœuds :
+- HTTPS : TCP 443
+- PostgreSQL : TCP 5432, deux groupes destinataires
+- Redis : TCP 6379, deux groupes destinataires
+
+Nombre de règles individuelles en sortie des nœuds : 5.
+
+Sous-réseaux de données : routage local uniquement.
+Sous-réseaux applicatifs : routage local et endpoint S3.
+
+5. TEST DU CYCLE DE VIE
+
+Déploiement initial :
+Apply complete! Resources: 48 added, 0 changed, 0 destroyed.
+
+Vérification après déploiement :
+No changes. Your infrastructure matches the configuration.
+Exit code: 0
+
+Avant destruction :
+Ressources gérées : 48
+Interfaces réseau : 0
+
+Plan de destruction :
+Plan: 0 to add, 0 to change, 48 to destroy.
+
+Destruction :
+Apply complete! Resources: 0 added, 0 changed, 48 destroyed.
+
+Vérification après destruction :
+Ressources réseau restantes dans le state : 0
+VPC Signalo initial restant : 0
+Ressources du backend conservées : 6/6
+
+Reconstruction :
+Plan: 48 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 48 added, 0 changed, 0 destroyed.
+Ressources gérées : 48
+Identifiant du VPC différent de celui du premier déploiement.
+
+Vérification finale :
+No changes. Your infrastructure matches the configuration.
+Exit code: 0
+
+6. CONCLUSION
+
+Validation réussie du déploiement, de la destruction
+et de la reconstruction du réseau de base par Terraform.
+
+Le backend S3 a été conservé pendant toutes les opérations.
+
+Les NAT Gateways restent désactivées.
+Le plan réseau cible complet a été vérifié mais n'a pas
+encore été déployé. Les services applicatifs et les
+contrôles réseau de bout en bout restent à tester.
+
+Synthèse expurgée des résultats AWS CLI et Terraform.
+Les identifiants AWS, ARN, states et plans binaires
+ne sont pas publiés dans le dépôt GitHub.
