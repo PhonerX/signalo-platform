@@ -144,6 +144,48 @@ L'absence de détection par Gitleaks ne garantit pas l'absence absolue de donné
 - `.gitignore`
 - `evidence/ET-12-gitleaks.txt`
 
+:::writing{variant="document" id="58322"}
+## 08/12/2026 — Initialisation et sécurisation du backend Terraform
+
+**Ce qui a été réalisé :**
+
+- Installation de Terraform 1.17.3 dans AWS CloudShell.
+- Initialisation du fournisseur AWS 6.75.0 et verrouillage de sa version.
+- Vérification des trois zones de disponibilité de la région Paris.
+- Création des six ressources constituant le backend Terraform.
+- Vérification du chiffrement AES256, du versioning, du blocage des accès publics, de la propriété des objets et de l'obligation d'utiliser HTTPS.
+- Sauvegarde du state local puis migration vers le backend S3.
+- Vérification de la présence des six ressources après migration.
+- Vérification de l'absence de modifications nécessaires avec `terraform plan` (code de retour 0).
+- Vérification de la création et de la libération des verrous S3.
+
+**Décisions et raisons :**
+
+Conformément à D-05, le stockage distant du state est assuré par S3 avec versioning et verrouillage natif Terraform, sans table DynamoDB supplémentaire. Le nom du bucket est conservé dans une configuration locale, hors du dépôt public.
+
+**Difficultés rencontrées :**
+
+- Première tentative d'application depuis un répertoire incorrect : fichier de plan introuvable.
+- Fournisseur AWS introuvable après changement de session ou de configuration du répertoire de données Terraform.
+
+Ces difficultés ont été résolues en utilisant le répertoire de travail approprié, en définissant `TF_DATA_DIR` dans `/tmp` et en réinitialisant Terraform lorsque nécessaire.
+
+**Résultat :** backend opérationnel et contrôles de sécurité validés. Le stockage distant du state permet de poursuivre le projet indépendamment de la session CloudShell.
+
+**Coût prévisionnel pour l'agglomération :** environ 0,07 €/mois HT, déjà intégré à l'estimation globale.
+
+**Preuves :**
+
+- `infra/bootstrap/main.tf`
+- `infra/bootstrap/backend.tf`
+- `infra/bootstrap/.terraform.lock.hcl`
+- `evidence/ET-13-terraform-bootstrap.txt`
+
+**Compétences mises en pratique :** Infrastructure as Code, gestion du state Terraform, sécurisation du stockage AWS, diagnostic d'erreurs et vérification de la conformité de l'infrastructure.
+
+La tâche S1-03 reste ouverte jusqu'à la réalisation et à la validation de l'infrastructure réseau.
+:::
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet
