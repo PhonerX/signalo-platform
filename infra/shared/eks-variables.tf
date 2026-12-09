@@ -27,3 +27,10 @@ variable "eks_admin_principal_arn" {
     error_message = "Une identite IAM valide est requise pour administrer EKS."
   }
 }
+
+# Type d'instance cible et adaptation au compte de formation
+variable "eks_node_instance_type" {
+  description = "Type EC2 des noeuds EKS (m6i.large pour la cible D-13)"
+  type        = string
+  default     = "m6i.large"
+}

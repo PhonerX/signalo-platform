@@ -131,7 +131,7 @@ resource "aws_eks_node_group" "main" {
   release_version = local.eks_node_ami_release
   ami_type        = "AL2023_x86_64_STANDARD"
   capacity_type   = "ON_DEMAND"
-  instance_types  = ["m6i.large"]
+  instance_types  = [var.eks_node_instance_type]
 
   scaling_config {
     min_size     = 2
