@@ -1,0 +1,225 @@
+PREUVE TECHNIQUE ET-14
+Projet : Signalo - Valombre Agglomeration
+Ticket : S1-04
+Date : 09/12/2026
+Objet : Deploiement EKS et isolation Kubernetes
+
+1. ENVIRONNEMENT
+
+Region AWS : eu-west-3 (Paris)
+Compte de formation : AWS Free
+Terraform : 1.17.3
+Provider AWS : 6.75.0
+Kubernetes EKS : 1.36
+Version des noeuds : 1.36.5
+Commit de reference : 84352f4
+
+2. INFRASTRUCTURE EKS
+
+Cluster : signalo-eks
+Statut : ACTIVE
+API Kubernetes privee : active
+API Kubernetes publique : desactivee
+Groupe de noeuds : signalo-ng
+Statut du groupe : ACTIVE
+Nombre de noeuds : 2
+Capacite minimale / desiree / maximale : 2 / 2 / 3
+
+Type cible client : m6i.large
+Type utilise en formation : m7i-flex.large
+Capacite par noeud : 2 vCPU et 8 Gio
+Zones : eu-west-3a et eu-west-3b
+
+3. INCIDENT ET REMEDIATION
+
+Interruption de la session AWS CloudShell pendant
+le premier terraform apply.
+
+Diagnostic :
+- Etat Terraform distant S3 conserve.
+- 79 ressources gerees enregistrees.
+- Groupe de noeuds absent de l'etat Terraform.
+- Creation des instances EC2 refusee par AWS.
+- Type m6i.large non eligible au compte Free.
+- Erreur CloudTrail : Client.InvalidParameterCombination.
+
+Remediation :
+- Sauvegarde de l'etat Terraform distant.
+- Recuperation du verrouillage Terraform.
+- Suppression du groupe de noeuds en echec.
+- Verification des types EC2 eligibles.
+- Selection de m7i-flex.large.
+- Parametrage du type d'instance dans Terraform.
+- Conservation de m6i.large comme valeur par defaut.
+- Generation d'un plan de reprise.
+
+Resultat du plan de reprise :
+Plan: 2 to add, 0 to change, 0 to destroy.
+
+Resultat de l'application :
+Apply complete! Resources: 2 added, 0 changed,
+0 destroyed.
+
+Code retour : 0
+
+Les 79 ressources existantes ont ete preservees.
+Aucune migration vers un compte AWS Paid.
+
+4. CONVERGENCE TERRAFORM
+
+Ressources gerees : 81
+Sources de donnees : 1
+Entrees dans l'etat Terraform : 82
+
+terraform validate : succes
+
+No changes. Your infrastructure matches
+the configuration.
+
+Code retour du plan : 0
+
+5. SANTE KUBERNETES
+
+Acces via CloudShell VPC : valide.
+Noeuds Ready : 2/2.
+Pods systeme Running : 8/8.
+Redemarrages : 0.
+
+Extensions EKS :
+- VPC CNI : ACTIVE
+- CoreDNS : ACTIVE
+- kube-proxy : ACTIVE
+- EKS Pod Identity Agent : ACTIVE
+
+CoreDNS : 2/2 replicas disponibles.
+DaemonSets : 2/2 replicas disponibles chacun.
+
+6. CONFIGURATION DE LA PLATEFORME
+
+17 ressources Kubernetes deployees :
+- 2 Namespaces
+- 3 ResourceQuotas
+- 2 LimitRanges
+- 2 PriorityClasses
+- 4 NetworkPolicies
+- 2 Roles
+- 2 RoleBindings
+
+Namespaces test et prod : Active.
+Pod Security : restricted:v1.36.
+
+7. TESTS RBAC
+
+14 controles d'autorisation conformes.
+
+Deploiement dans son namespace : autorise.
+Deploiement dans l'autre namespace : refuse.
+Modification des deployments : autorisee.
+Creation des jobs : autorisee.
+Lecture directe des secrets : refusee.
+Modification des NetworkPolicies : refusee.
+Modification des roles RBAC : refusee.
+
+Les controles utilisent des identites simulees.
+Les futures identites IAM CI/CD restent a valider.
+
+8. TESTS D'ISOLATION RESEAU
+
+4 pods temporaires : Running et Ready.
+
+Resolution DNS test : succes.
+Resolution DNS prod : succes.
+
+Test vers Test : succes, code retour 0.
+Prod vers Prod : succes, code retour 0.
+Test vers Prod : delai expire, code retour 1.
+Prod vers Test : delai expire, code retour 1.
+
+Resultat : 4/4 tests HTTP conformes.
+
+9. TESTS D'ADMISSION KUBERNETES
+
+Protection de la priorite de production :
+- Namespace : test
+- Priorite demandee : signalo-prod
+- Resultat : Forbidden
+- Quota : deny-production-priority
+- Test conforme.
+
+Quota CPU :
+- CPU utilise : 100m
+- CPU demande : 1000m
+- Limite des requests : 700m
+- Resultat : Forbidden
+- Quota : signalo-quota
+- Test conforme.
+
+Pod Security :
+- Parametre : runAsNonRoot=false
+- Resultat : Forbidden
+- Standard : restricted:v1.36
+- Test conforme.
+
+Aucun pod persistant cree par les tests dry-run.
+
+10. LIMITES DE LA VALIDATION
+
+Validation realisee sur des charges temporaires.
+Application Signalo non encore deployee.
+Identites IAM des pipelines non encore validees.
+Isolation reseau validee pour les flux testes.
+Mode strict du VPC CNI restant a evaluer.
+Aucune certification de securite de production.
+
+11. NETTOYAGE
+
+Date : 09/12/2026
+
+Desactivation des ressources temporaires via Terraform :
+- enable_eks=false
+- enable_nat_gateways=false
+
+Plan de nettoyage :
+Plan: 0 to add, 0 to change, 33 to destroy.
+
+Resultat de l'application :
+Apply complete! Resources: 0 added, 0 changed,
+33 destroyed.
+
+Code retour : 0
+
+Verification de l'etat Terraform :
+- Avant nettoyage : 81 ressources gerees.
+- Apres nettoyage : 48 ressources gerees.
+- Socle reseau S1-03 preserve.
+- Backend Terraform S3 preserve.
+
+Verification independante via AWS CLI :
+- Clusters EKS : 0.
+- Instances EC2 Signalo restantes : 0.
+- Volumes EBS Signalo : 0.
+- NAT Gateways Signalo non supprimees : 0.
+- Elastic IPs Signalo : 0.
+- Endpoints EKS Auth Signalo : 0.
+- Endpoint Gateway S3 : disponible et conserve.
+
+Plan Terraform apres nettoyage :
+No changes. Your infrastructure matches
+the configuration.
+
+Code retour : 0.
+
+Le nettoyage des ressources temporaires permet
+de limiter la consommation des credits AWS.
+
+Les configurations Terraform et Kubernetes
+restent versionnees dans GitHub.
+
+12. CONCLUSION
+
+Deploiement EKS et tests techniques conformes
+au perimetre de validation S1-04.
+
+Architecture cible client conservee.
+Adaptation du type EC2 au compte de formation.
+Reproductibilite assuree par Terraform et Git.

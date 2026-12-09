@@ -236,6 +236,126 @@ Infrastructure as Code, segmentation réseau, routage AWS,
 sécurisation des flux, maîtrise des coûts, contrôle de
 dérive et reproductibilité de l'infrastructure.
 
+## 09/12/2026 — Déploiement EKS et isolation Kubernetes
+
+**Ce qui a été réalisé :**
+
+- Création du code Terraform du cluster Amazon EKS.
+- Configuration du plan de contrôle Kubernetes en accès privé.
+- Configuration des rôles IAM et d'EKS Pod Identity.
+- Déploiement de deux nœuds répartis sur deux zones de disponibilité.
+- Installation des quatre extensions EKS : VPC CNI, CoreDNS, kube-proxy et EKS Pod Identity Agent.
+- Configuration de l'administration Kubernetes via CloudShell VPC.
+- Création des namespaces test et prod.
+- Configuration des ResourceQuotas, LimitRanges et PriorityClasses.
+- Application des NetworkPolicies et des règles RBAC.
+- Activation du standard Pod Security restricted:v1.36.
+- Déploiement de quatre pods temporaires pour les tests d'isolation.
+- Validation de la résolution DNS dans les deux namespaces.
+- Validation des 14 contrôles d'autorisation RBAC.
+- Validation des quatre tests de communication réseau.
+- Validation du refus des communications entre test et prod.
+- Validation de la protection de la priorité de production.
+- Validation du refus de dépassement du quota CPU.
+- Validation du refus d'un pod non conforme au standard Pod Security.
+- Vérification de l'absence de dérive Terraform.
+- Suppression contrôlée des 33 ressources temporaires.
+- Vérification de la conservation des 48 ressources du réseau de base.
+- Vérification indépendante des ressources restantes via AWS CLI.
+
+**Décisions et raisons :**
+
+L'architecture cible repose sur un cluster EKS partagé
+entre les environnements test et prod, avec une séparation
+logique assurée par les namespaces, les NetworkPolicies,
+les règles RBAC et les quotas de ressources.
+
+L'API Kubernetes reste privée afin de limiter son exposition.
+
+Le type d'instance EC2 est rendu configurable dans Terraform
+pour permettre les essais sur le compte AWS de formation.
+
+Le type m6i.large reste la valeur par défaut pour
+Valombre Agglomération. Le type m7i-flex.large est utilisé
+pour les essais pédagogiques, avec une capacité nominale
+identique de 2 vCPU et 8 Gio de mémoire par nœud.
+
+Les ressources temporaires sont supprimées après validation
+afin de préserver les crédits AWS du compte personnel.
+
+**Difficultés rencontrées :**
+
+- Interruption de la session CloudShell pendant
+  l'application initiale du plan Terraform.
+- Verrouillage résiduel du state Terraform distant.
+- Échec de création du groupe de nœuds EKS.
+- Refus AWS du type d'instance m6i.large sur le compte Free.
+- Perte des données temporaires d'initialisation Terraform
+  lors du changement de session CloudShell.
+
+Le diagnostic a été réalisé à partir de l'état Terraform,
+des informations du groupe de nœuds EKS et des événements
+CloudTrail.
+
+La reprise a été effectuée après sauvegarde du state,
+libération du verrou résiduel, suppression du groupe
+de nœuds en échec et sélection d'un type d'instance
+compatible avec le compte de formation.
+
+Le plan de reprise a créé uniquement les deux ressources
+manquantes, sans modifier ni supprimer les 79 ressources
+déjà enregistrées.
+
+**Résultat :**
+
+Le cluster EKS et ses deux nœuds ont été déployés
+avec succès.
+
+Les contrôles techniques du périmètre S1-04 sont conformes :
+
+- 2/2 nœuds opérationnels.
+- 4/4 extensions EKS opérationnelles.
+- 17 ressources Kubernetes de configuration déployées.
+- 2/2 tests DNS conformes.
+- 14/14 contrôles RBAC conformes.
+- 4/4 tests d'isolation réseau conformes.
+- 3/3 tests de rejet à l'admission conformes.
+- 81 ressources Terraform gérées avant nettoyage.
+- 33 ressources temporaires supprimées.
+- 48 ressources réseau conservées.
+- Absence de dérive Terraform avant et après nettoyage.
+
+Aucun changement vers un compte AWS Paid n'a été nécessaire.
+
+L'architecture cible de Valombre Agglomération
+reste inchangée.
+
+**Limites de la validation :**
+
+Les tests ont été réalisés avec des charges temporaires.
+L'application Signalo et les identités IAM des futurs
+pipelines CI/CD restent à valider.
+
+L'isolation réseau est démontrée pour les flux testés.
+Le mode strict du VPC CNI reste à évaluer.
+
+**Preuves :**
+
+- `infra/shared/`
+- `k8s/platform/`
+- `k8s/tests/isolation/`
+- `evidence/ET-14-terraform-eks.txt`
+- Commit Git : `84352f4`
+
+**Compétences mises en pratique :**
+
+Infrastructure as Code, administration Kubernetes,
+Amazon EKS, gestion des identités IAM, RBAC,
+segmentation réseau, gestion des ressources,
+sécurité des conteneurs, diagnostic CloudTrail,
+récupération du state Terraform, tests d'acceptation
+et maîtrise des coûts AWS.
+
 
 ## Modèle pour les prochaines séances
 
