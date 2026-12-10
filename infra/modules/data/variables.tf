@@ -95,3 +95,9 @@ variable "retention_reserved_concurrency" {
     error_message = "La concurrence doit etre -1 ou 1."
   }
 }
+
+variable "retention_dry_run" {
+  description = "Simulation de la purge S3 sans suppression definitive"
+  type        = bool
+  default     = true
+}

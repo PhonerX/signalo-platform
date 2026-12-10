@@ -40,10 +40,10 @@ resource "aws_iam_role_policy" "photo_retention" {
         Resource = local.photos_bucket_arn
 
         Condition = {
-          StringEquals = {
+          StringLike = {
             "s3:prefix" = [
-              "photos/",
-              "thumbnails/"
+              "photos/*",
+              "thumbnails/*"
             ]
           }
         }
@@ -76,6 +76,18 @@ resource "aws_iam_role_policy" "photo_retention" {
 }
 
 resource "aws_lambda_function" "photo_retention" {
+
+  lifecycle {
+    precondition {
+      condition = (
+        var.retention_dry_run ||
+        var.retention_reserved_concurrency == 1
+      )
+
+      error_message = "La purge definitive exige une concurrence reservee de 1."
+    }
+  }
+
   function_name = local.photo_retention_name
   description   = "Controle de la retention absolue des photos"
 
@@ -93,8 +105,9 @@ resource "aws_lambda_function" "photo_retention" {
 
   environment {
     variables = {
-      PHOTOS_BUCKET = local.photos_bucket_id
-      SIGNALO_ENV   = var.environment
+      PHOTOS_BUCKET     = local.photos_bucket_id
+      SIGNALO_ENV       = var.environment
+      RETENTION_DRY_RUN = tostring(var.retention_dry_run)
     }
   }
 

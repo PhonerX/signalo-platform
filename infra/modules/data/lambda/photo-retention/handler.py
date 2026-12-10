@@ -98,6 +98,13 @@ def lambda_handler(event, context):
     cloudwatch = boto3.client("cloudwatch")
 
     try:
+        dry_run = get_retention_dry_run()
+
+        if not dry_run:
+            raise RuntimeError(
+                "Purge definitive non activee"
+            )
+
         report = build_retention_report(
             s3, bucket, datetime.now(timezone.utc)
         )
@@ -273,3 +280,76 @@ def build_retention_report(s3, bucket, now):
             report[field] += plan[field]
 
     return report
+
+
+def read_key_history(s3, bucket, key):
+    """Relit l'historique complet d'un objet autorise."""
+
+    if not is_allowed_key(key):
+        raise ValueError("Prefixe non autorise")
+
+    versions = []
+    markers = []
+
+    paginator = s3.get_paginator("list_object_versions")
+
+    for page in paginator.paginate(
+        Bucket=bucket,
+        Prefix=key,
+    ):
+        versions.extend(
+            entry for entry in page.get("Versions", [])
+            if entry["Key"] == key
+        )
+
+        markers.extend(
+            entry for entry in page.get("DeleteMarkers", [])
+            if entry["Key"] == key
+        )
+
+    return versions, markers
+
+
+def execute_key_purge(s3, bucket, key, now, dry_run=True):
+    """Applique une purge controlee pour un seul objet."""
+
+    versions, markers = read_key_history(
+        s3, bucket, key
+    )
+
+    plan = plan_key_purge(
+        key, versions, markers, now
+    )
+
+    result = {
+        "eligible_versions": len(plan["version_ids"]),
+        "deleted_versions": 0,
+        "blocked_current_versions": (
+            plan["blocked_current_versions"]
+        ),
+    }
+
+    if dry_run:
+        return result
+
+    # L'execution definitive sera raccordee apres
+    # validation des controles et des permissions IAM.
+
+    raise RuntimeError(
+        "Purge definitive non activee"
+    )
+
+
+
+def get_retention_dry_run():
+    """Lit le mode de retention avec un defaut securise."""
+    import os
+
+    value = os.environ.get(
+        "RETENTION_DRY_RUN", "true"
+    ).strip().lower()
+
+    if value not in ("true", "false"):
+        raise ValueError("Mode de retention invalide")
+
+    return value == "true"

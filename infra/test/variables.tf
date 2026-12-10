@@ -27,3 +27,9 @@ variable "retention_reserved_concurrency" {
   type        = number
   default     = 1
 }
+
+variable "retention_dry_run" {
+  description = "Activation du mode simulation de la retention S3"
+  type        = bool
+  default     = true
+}

@@ -26,5 +26,6 @@ module "data" {
   redis_snapshot_retention_days  = 0
   redis_auth_token               = var.redis_auth_token
   redis_auth_token_version       = var.redis_auth_token_version
+  retention_dry_run              = var.retention_dry_run
   retention_reserved_concurrency = var.retention_reserved_concurrency
 }
