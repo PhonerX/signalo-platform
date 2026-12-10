@@ -24,3 +24,17 @@ resource "aws_iam_policy" "secret_sync" {
     }]
   })
 }
+
+# D-11 : verification de l'identite administrative
+resource "terraform_data" "secret_sync_validation" {
+  lifecycle {
+    precondition {
+      condition = (
+        var.eks_workload_identity == null ||
+        var.secret_sync_principal_arn != null
+      )
+
+      error_message = "Une identite administrative de synchronisation est requise lorsque EKS est active."
+    }
+  }
+}
