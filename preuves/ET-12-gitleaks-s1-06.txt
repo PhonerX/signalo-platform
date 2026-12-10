@@ -1,0 +1,20 @@
+S1-06 — Analyse de recherche de secrets
+Date : 10/12/2026
+Outil : Gitleaks v8.24.3
+Execution : conteneur Docker
+Depot monte en lecture seule
+
+RESULTATS
+Commits analyses : 56
+Volume analyse : 589975 octets
+Duree : 666 ms
+Secrets detectes : 0
+
+Sortie Gitleaks :
+56 commits scanned.
+no leaks found
+
+LIMITES
+Code de sortie non releve.
+Analyse realisee avant finalisation de S1-06.
+Une analyse finale sera necessaire avant publication.
