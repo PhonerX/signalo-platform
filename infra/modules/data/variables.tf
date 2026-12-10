@@ -139,7 +139,7 @@ variable "secret_sync_principal_arn" {
     condition = (
       var.secret_sync_principal_arn == null ||
       can(regex(
-        "^arn:aws:iam::[0-9]{12}:(user|role)/.+$",
+        "^arn:aws:iam::[0-9]{12}:(user|role)/[A-Za-z0-9_+=,.@/-]+$",
         var.secret_sync_principal_arn
       ))
     )
