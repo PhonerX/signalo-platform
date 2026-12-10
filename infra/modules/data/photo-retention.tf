@@ -89,6 +89,11 @@ resource "aws_lambda_function" "photo_retention" {
 
   lifecycle {
     precondition {
+      condition     = var.retention_dry_run
+      error_message = "La purge definitive reste soumise a validation."
+    }
+
+    precondition {
       condition = (
         var.retention_dry_run ||
         var.retention_reserved_concurrency == 1
