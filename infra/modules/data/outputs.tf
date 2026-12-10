@@ -75,3 +75,15 @@ output "data_alerts_topic_arn" {
   description = "ARN du topic SNS des alertes donnees"
   value       = aws_sns_topic.data_alerts.arn
 }
+
+output "postgres_migration_secret_arn" {
+  description = "ARN du secret PostgreSQL de migration"
+  value       = aws_secretsmanager_secret.postgres_migration.arn
+  sensitive   = true
+}
+
+output "agent_password_secret_arn" {
+  description = "ARN du secret du mot de passe agents"
+  value       = aws_secretsmanager_secret.agent_password.arn
+  sensitive   = true
+}

@@ -75,3 +75,15 @@ output "data_alerts_topic_arn" {
   description = "Reference du topic SNS des alertes donnees"
   value       = module.data.data_alerts_topic_arn
 }
+
+output "postgres_migration_secret_arn" {
+  description = "Reference du secret PostgreSQL de migration"
+  value       = module.data.postgres_migration_secret_arn
+  sensitive   = true
+}
+
+output "agent_password_secret_arn" {
+  description = "Reference du secret du mot de passe agents"
+  value       = module.data.agent_password_secret_arn
+  sensitive   = true
+}

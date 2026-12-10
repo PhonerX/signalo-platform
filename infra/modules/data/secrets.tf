@@ -21,3 +21,19 @@ resource "aws_secretsmanager_secret" "postgres_application" {
 
   recovery_window_in_days = var.environment == "prod" ? 30 : 0
 }
+
+# Identifiants PostgreSQL reserves aux migrations — D-11
+resource "aws_secretsmanager_secret" "postgres_migration" {
+  name        = "signalo/${var.environment}/postgres-migration"
+  description = "Identifiants PostgreSQL pour les migrations Signalo"
+
+  recovery_window_in_days = var.environment == "prod" ? 30 : 0
+}
+
+# Authentification des agents — D-11
+resource "aws_secretsmanager_secret" "agent_password" {
+  name        = "signalo/${var.environment}/agent-password"
+  description = "Mot de passe des agents Signalo"
+
+  recovery_window_in_days = var.environment == "prod" ? 30 : 0
+}
