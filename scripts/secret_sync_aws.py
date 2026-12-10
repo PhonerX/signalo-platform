@@ -47,3 +47,80 @@ def expected_sources(environment):
 def create_session():
 
     return boto3.Session(region_name=AWS_REGION)
+
+
+def validate_secret_metadata(
+    environment, account_id, component, metadata
+):
+    """Verification des metadonnees d'un secret applicatif."""
+
+    import re
+
+    validate_environment(environment)
+
+    if not re.fullmatch(r"[0-9]{12}", account_id):
+        raise ValueError("Compte AWS invalide")
+
+    expected_name = source_name(environment, component)
+
+    if not isinstance(metadata, dict):
+        raise ValueError("Metadonnees invalides")
+
+    if metadata.get("Name") != expected_name:
+        raise ValueError("Nom du secret non autorise")
+
+    expected_prefix = (
+        f"arn:aws:secretsmanager:{AWS_REGION}:"
+        f"{account_id}:secret:{expected_name}-"
+    )
+
+    arn = metadata.get("ARN")
+
+    if not isinstance(arn, str):
+        raise ValueError("ARN du secret invalide")
+
+    if not arn.startswith(expected_prefix):
+        raise ValueError("ARN du secret non autorise")
+
+    suffix = arn[len(expected_prefix):]
+
+    if not re.fullmatch(r"[A-Za-z0-9]{6}", suffix):
+        raise ValueError("Suffixe ARN invalide")
+
+    if metadata.get("DeletedDate"):
+        raise ValueError("Secret en cours de suppression")
+
+    return True
+
+
+def check_source_metadata(session, environment, account_id):
+    """Controle des quatre sources sans lecture des valeurs."""
+
+    validate_aws_session(session, environment, account_id)
+
+    client = session.client(
+        "secretsmanager",
+        region_name=AWS_REGION,
+    )
+
+    results = {}
+
+    for component, name in expected_sources(environment).items():
+
+        try:
+            metadata = client.describe_secret(SecretId=name)
+        except Exception:
+            raise RuntimeError(
+                "Verification des metadonnees impossible"
+            ) from None
+
+        validate_secret_metadata(
+            environment,
+            account_id,
+            component,
+            metadata,
+        )
+
+        results[component] = True
+
+    return results
