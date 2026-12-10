@@ -87,3 +87,8 @@ output "agent_password_secret_arn" {
   value       = module.data.agent_password_secret_arn
   sensitive   = true
 }
+
+output "secret_sync_policy_arn" {
+  description = "Reference de la politique de synchronisation des secrets"
+  value       = module.data.secret_sync_policy_arn
+}

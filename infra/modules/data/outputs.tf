@@ -87,3 +87,8 @@ output "agent_password_secret_arn" {
   value       = aws_secretsmanager_secret.agent_password.arn
   sensitive   = true
 }
+
+output "secret_sync_policy_arn" {
+  description = "ARN de la politique de synchronisation des secrets"
+  value       = aws_iam_policy.secret_sync.arn
+}
