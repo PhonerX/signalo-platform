@@ -39,3 +39,9 @@ variable "rds_backup_retention_days" {
   type        = number
   default     = 7
 }
+
+variable "allow_data_without_eks" {
+  description = "Autoriser les essais de donnees sans cluster EKS"
+  type        = bool
+  default     = false
+}

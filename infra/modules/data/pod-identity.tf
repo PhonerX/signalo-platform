@@ -61,3 +61,17 @@ resource "aws_eks_pod_identity_association" "workload" {
     aws_iam_role_policy_attachment.workload
   ]
 }
+
+# Empêcher un deploiement incomplet des identites applicatives
+resource "terraform_data" "workload_identity_validation" {
+  lifecycle {
+    precondition {
+      condition = (
+        var.eks_workload_identity != null ||
+        var.allow_data_without_eks
+      )
+
+      error_message = "Le cluster EKS est requis pour les identites applicatives."
+    }
+  }
+}

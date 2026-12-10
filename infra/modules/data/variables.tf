@@ -123,3 +123,9 @@ variable "eks_workload_identity" {
 
   default = null
 }
+
+variable "allow_data_without_eks" {
+  description = "Autoriser exceptionnellement les donnees sans EKS"
+  type        = bool
+  default     = false
+}

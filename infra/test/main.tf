@@ -12,6 +12,8 @@ data "terraform_remote_state" "shared" {
 module "data" {
   source = "../modules/data"
 
+  allow_data_without_eks = var.allow_data_without_eks
+
   eks_workload_identity = try(
     data.terraform_remote_state.shared.outputs.eks_workload_identity,
     null
