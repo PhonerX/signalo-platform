@@ -180,6 +180,20 @@ def plan_key_purge(key, versions, markers, now):
     if any(entry["Key"] != key for entry in entries):
         raise ValueError("Versions de plusieurs objets")
 
+    version_ids = [
+        entry.get("VersionId") for entry in entries
+    ]
+
+    if any(
+        not isinstance(version_id, str)
+        or not version_id
+        for version_id in version_ids
+    ):
+        raise ValueError("Identifiant de version invalide")
+
+    if len(set(version_ids)) != len(version_ids):
+        raise ValueError("Identifiants de versions dupliques")
+
     if entries:
         latest_count = sum(
             entry["IsLatest"] for entry in entries
@@ -214,8 +228,8 @@ def plan_key_purge(key, versions, markers, now):
     }
 
 
-def build_retention_report(s3, bucket, now):
-    """Analyse les historiques complets sans supprimer les objets."""
+def load_histories(s3, bucket):
+    """Charge les historiques complets des objets autorises."""
 
     histories = {}
     paginator = s3.get_paginator("list_object_versions")
@@ -241,6 +255,14 @@ def build_retention_report(s3, bucket, now):
                     )
 
                     history[field].append(entry)
+
+    return histories
+
+
+def build_retention_report(s3, bucket, now):
+    """Analyse les historiques complets sans supprimer les objets."""
+
+    histories = load_histories(s3, bucket)
 
     report = {
         "scanned_keys": len(histories),
