@@ -39,7 +39,7 @@ resource "aws_db_instance" "postgres" {
   vpc_security_group_ids = [var.rds_security_group_id]
   parameter_group_name   = aws_db_parameter_group.postgres.name
 
-  backup_retention_period = 7
+  backup_retention_period = var.rds_backup_retention_days
   backup_window           = "02:00-03:00"
   maintenance_window      = "sun:04:00-sun:05:00"
   copy_tags_to_snapshot   = true

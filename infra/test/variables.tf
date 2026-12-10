@@ -33,3 +33,9 @@ variable "retention_dry_run" {
   type        = bool
   default     = true
 }
+
+variable "rds_backup_retention_days" {
+  description = "Retention PostgreSQL adaptee au compte de formation"
+  type        = number
+  default     = 7
+}

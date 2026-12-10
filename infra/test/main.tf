@@ -19,8 +19,9 @@ module "data" {
   rds_security_group_id   = data.terraform_remote_state.shared.outputs.security_group_ids["rds-test"]
   redis_security_group_id = data.terraform_remote_state.shared.outputs.security_group_ids["redis-test"]
 
-  rds_instance_class = var.rds_instance_class
-  rds_multi_az       = false
+  rds_instance_class        = var.rds_instance_class
+  rds_backup_retention_days = var.rds_backup_retention_days
+  rds_multi_az              = false
 
   redis_node_count               = 1
   redis_snapshot_retention_days  = 0

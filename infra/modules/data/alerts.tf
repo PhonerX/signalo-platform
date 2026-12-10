@@ -74,7 +74,16 @@ resource "aws_sns_topic_policy" "data_alerts" {
           AWS = "arn:aws:iam::${data.aws_caller_identity.alerts.account_id}:root"
         }
 
-        Action   = "sns:*"
+        Action = [
+          "sns:GetTopicAttributes",
+          "sns:SetTopicAttributes",
+          "sns:AddPermission",
+          "sns:RemovePermission",
+          "sns:DeleteTopic",
+          "sns:Subscribe",
+          "sns:ListSubscriptionsByTopic",
+          "sns:Publish"
+        ]
         Resource = aws_sns_topic.data_alerts.arn
       },
       {

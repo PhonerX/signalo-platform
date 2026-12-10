@@ -101,3 +101,14 @@ variable "retention_dry_run" {
   type        = bool
   default     = true
 }
+
+variable "rds_backup_retention_days" {
+  description = "Duree de retention des sauvegardes PostgreSQL"
+  type        = number
+  default     = 7
+
+  validation {
+    condition     = contains([1, 7], var.rds_backup_retention_days)
+    error_message = "La retention doit etre de 1 ou 7 jours."
+  }
+}
