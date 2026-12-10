@@ -98,3 +98,27 @@ Ils seront integres aux manifests applicatifs.
 Les references Kubernetes sont implementees.
 La synchronisation effective, les associations administratives
 et les tests fonctionnels restent a valider.
+
+## Separation des privileges PostgreSQL
+
+Trois comptes distincts sont utilises :
+
+- signalo_admin : administration de la base.
+- signalo_migrate : creation et evolution du schema.
+- signalo_app : lecture et modification des donnees.
+
+### Ordre d'execution
+
+1. Creer les comptes PostgreSQL non privilegies.
+2. Executer scripts/postgresql/permissions.sql.
+3. Executer les migrations avec signalo_migrate.
+4. Executer scripts/postgresql/post-migration.sql
+   avec le proprietaire de la table schema_version.
+5. Verifier les permissions effectives.
+6. Demarrer les composants web et worker.
+
+Le compte applicatif ne peut pas modifier la structure
+du schema ni les versions des migrations.
+
+Les permissions doivent etre validees sur une base
+PostgreSQL temporaire avant utilisation en production.
