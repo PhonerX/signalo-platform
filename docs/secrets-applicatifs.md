@@ -45,3 +45,56 @@ Aucun acces au secret maitre RDS n'est accorde.
 Les politiques IAM et les regles RBAC sont implementees.
 Les associations administratives et les tests fonctionnels
 restent a realiser.
+
+## Injection des secrets dans Kubernetes
+
+Les references aux secrets sont disponibles dans :
+
+- k8s/templates/web-secret-references.yaml
+- k8s/templates/worker-secret-references.yaml
+- k8s/templates/migration-secret-references.yaml
+
+Ces fichiers sont des fragments de configuration.
+Ils seront integres aux manifests applicatifs.
+
+### Correspondance des secrets
+
+| Secret AWS | Secret Kubernetes | Variable |
+| --- | --- | --- |
+| postgres-application | db-app | DATABASE_URL |
+| postgres-migration | db-migrate | DATABASE_URL |
+| redis | redis | REDIS_URL |
+| agent-password | agent-password | AGENT_PASSWORD |
+
+### Securisation des connexions
+
+- PostgreSQL : TLS avec sslmode=verify-full.
+- PostgreSQL : verification du certificat RDS.
+- Redis : protocole rediss et verification du certificat.
+- Encodage des identifiants dans les URI de connexion.
+- Comptes PostgreSQL distincts pour application et migration.
+
+### Procedure administrative
+
+1. Selectionner explicitement l'environnement.
+2. Verifier l'identite administrative autorisee.
+3. Verifier le cluster et le namespace cible.
+4. Synchroniser les secrets sans afficher leurs valeurs.
+5. Verifier le fonctionnement des composants.
+6. Redemarrer les composants concernes apres rotation.
+
+### Limites et precautions
+
+- Aucune valeur sensible dans Git.
+- Aucun fichier temporaire contenant des secrets.
+- Aucun secret dans les arguments des commandes.
+- Aucune synchronisation automatique inter-environnements.
+- Aucun compte maitre RDS dans les pods.
+- Aucun acces direct aux secrets AWS depuis les workloads.
+- Les pods existants doivent etre redemarres apres rotation.
+
+### Etat actuel
+
+Les references Kubernetes sont implementees.
+La synchronisation effective, les associations administratives
+et les tests fonctionnels restent a valider.
