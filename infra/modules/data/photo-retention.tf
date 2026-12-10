@@ -49,6 +49,16 @@ resource "aws_iam_role_policy" "photo_retention" {
         }
       },
       {
+        Sid    = "ReadPhotoVersionTags"
+        Effect = "Allow"
+        Action = "s3:GetObjectVersionTagging"
+
+        Resource = [
+          "${local.photos_bucket_arn}/photos/*",
+          "${local.photos_bucket_arn}/thumbnails/*"
+        ]
+      },
+      {
         Sid      = "PublishRetentionMetrics"
         Effect   = "Allow"
         Action   = "cloudwatch:PutMetricData"

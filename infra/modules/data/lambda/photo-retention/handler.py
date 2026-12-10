@@ -343,6 +343,10 @@ def execute_key_purge(s3, bucket, key, now, dry_run=True):
         s3, bucket, key
     )
 
+    versions = enrich_versions(
+        s3, bucket, versions
+    )
+
     plan = plan_key_purge(
         key, versions, markers, now
     )

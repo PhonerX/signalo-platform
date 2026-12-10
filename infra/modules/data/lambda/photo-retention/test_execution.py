@@ -16,6 +16,7 @@ class RetentionExecutionTests(unittest.TestCase):
         self.key = "photos/example.jpg"
 
         self.s3 = Mock()
+        self.s3.get_object_tagging.return_value = {"TagSet": []}
         self.paginator = Mock()
 
         self.s3.get_paginator.return_value = (
