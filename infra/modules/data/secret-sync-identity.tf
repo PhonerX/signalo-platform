@@ -31,3 +31,11 @@ resource "aws_eks_access_entry" "secret_sync" {
   type              = "STANDARD"
   kubernetes_groups = ["signalo-secret-sync-${var.environment}"]
 }
+
+# D-11 : association de la politique de synchronisation
+resource "aws_iam_role_policy_attachment" "secret_sync" {
+  count = local.enable_secret_sync_identity ? 1 : 0
+
+  role       = aws_iam_role.secret_sync[0].name
+  policy_arn = aws_iam_policy.secret_sync.arn
+}
