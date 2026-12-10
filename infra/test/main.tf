@@ -22,8 +22,9 @@ module "data" {
   rds_instance_class = var.rds_instance_class
   rds_multi_az       = false
 
-  redis_node_count              = 1
-  redis_snapshot_retention_days = 0
-  redis_auth_token              = var.redis_auth_token
-  redis_auth_token_version      = var.redis_auth_token_version
+  redis_node_count               = 1
+  redis_snapshot_retention_days  = 0
+  redis_auth_token               = var.redis_auth_token
+  redis_auth_token_version       = var.redis_auth_token_version
+  retention_reserved_concurrency = var.retention_reserved_concurrency
 }

@@ -21,3 +21,9 @@ variable "redis_auth_token_version" {
   type        = number
   default     = 1
 }
+
+variable "retention_reserved_concurrency" {
+  description = "Concurrence Lambda adaptee au compte de formation"
+  type        = number
+  default     = 1
+}

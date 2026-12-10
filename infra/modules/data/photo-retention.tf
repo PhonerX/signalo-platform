@@ -89,7 +89,7 @@ resource "aws_lambda_function" "photo_retention" {
   architectures                  = ["arm64"]
   memory_size                    = 256
   timeout                        = 300
-  reserved_concurrent_executions = 1
+  reserved_concurrent_executions = var.retention_reserved_concurrency
 
   environment {
     variables = {
