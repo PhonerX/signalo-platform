@@ -10,6 +10,7 @@ class RetentionReportTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime.now(timezone.utc)
         self.s3 = Mock()
+        self.s3.get_object_tagging.return_value = {"TagSet": []}
         self.paginator = Mock()
 
         self.s3.get_paginator.return_value = self.paginator

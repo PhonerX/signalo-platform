@@ -26,7 +26,7 @@ def select_expired_versions(versions, now):
         version
         for version in versions
         if is_allowed_key(version["Key"])
-        and is_expired(version["LastModified"], now)
+        and is_version_expired(version, now)
     ]
 
     return sorted(
@@ -65,7 +65,7 @@ def scan_versions(s3, bucket, now):
 
                 result["scanned_versions"] += 1
 
-                if is_expired(version["LastModified"], now):
+                if is_version_expired(version, now):
                     result["expired_versions"] += 1
 
                     if version["IsLatest"]:
@@ -207,7 +207,7 @@ def plan_key_purge(key, versions, markers, now):
     preserved = [
         version
         for version in versions
-        if not is_expired(version["LastModified"], now)
+        if not is_version_expired(version, now)
     ]
 
     candidates = []
@@ -282,6 +282,10 @@ def build_retention_report(s3, bucket, now):
         report["scanned_versions"] += len(versions)
 
         try:
+            versions = enrich_versions(
+                s3, bucket, versions
+            )
+
             plan = plan_key_purge(
                 key, versions, markers, now
             )
@@ -375,3 +379,88 @@ def get_retention_dry_run():
         raise ValueError("Mode de retention invalide")
 
     return value == "true"
+
+
+def effective_creation_date(last_modified, original_created_at=None):
+    """Conserve la date initiale lors d'une restauration."""
+    from datetime import datetime
+
+    if last_modified.tzinfo is None:
+        raise ValueError("Date S3 sans fuseau horaire")
+
+    if original_created_at is None:
+        return last_modified
+
+    original = datetime.fromisoformat(
+        original_created_at.replace("Z", "+00:00")
+    )
+
+    if original.tzinfo is None:
+        raise ValueError("Date initiale sans fuseau horaire")
+
+    if original > last_modified:
+        raise ValueError("Date initiale incoherente")
+
+    return original
+
+
+def is_version_expired(version, now):
+    """Verifie la retention a partir de la date initiale."""
+
+    created_at = effective_creation_date(
+        version["LastModified"],
+        version.get("OriginalCreatedAt"),
+    )
+
+    return is_expired(created_at, now)
+
+
+def read_original_creation_date(s3, bucket, version):
+    """Recupere la date initiale associee a une version."""
+
+    key = version["Key"]
+    version_id = version["VersionId"]
+
+    if not is_allowed_key(key):
+        raise ValueError("Prefixe non autorise")
+
+    if not isinstance(version_id, str) or not version_id:
+        raise ValueError("Identifiant de version invalide")
+
+    response = s3.get_object_tagging(
+        Bucket=bucket,
+        Key=key,
+        VersionId=version_id,
+    )
+
+    tags = {
+        tag["Key"]: tag["Value"]
+        for tag in response["TagSet"]
+    }
+
+    original = tags.get("original-created-at")
+
+    effective_creation_date(
+        version["LastModified"], original
+    )
+
+    return original
+
+
+def enrich_versions(s3, bucket, versions):
+    """Associe les dates initiales aux versions S3."""
+
+    enriched = []
+
+    for version in versions:
+        item = dict(version)
+
+        item["OriginalCreatedAt"] = (
+            read_original_creation_date(
+                s3, bucket, version
+            )
+        )
+
+        enriched.append(item)
+
+    return enriched
