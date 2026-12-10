@@ -362,9 +362,7 @@ def execute_key_purge(s3, bucket, key, now, dry_run=True):
     if dry_run:
         return result
 
-    # L'execution definitive sera raccordee apres
-    # validation des controles et des permissions IAM.
-
+    # Activation definitive soumise a validation operationnelle.
     raise RuntimeError(
         "Purge definitive non activee"
     )
@@ -468,3 +466,25 @@ def enrich_versions(s3, bucket, versions):
         enriched.append(item)
 
     return enriched
+
+
+def next_expired_candidate(key, versions, markers, now):
+    """Selectionne une version eligible sans restaurer une ancienne version."""
+
+    plan = plan_key_purge(key, versions, markers, now)
+
+    eligible = set(plan["version_ids"])
+
+    for version in select_expired_versions(versions, now):
+        if version["VersionId"] not in eligible:
+            continue
+
+        if version["VersionId"] == "null":
+            raise ValueError("Version non immuable")
+
+        if version["IsLatest"] and len(versions) > 1:
+            continue
+
+        return version["VersionId"]
+
+    return None
