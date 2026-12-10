@@ -100,14 +100,25 @@ def lambda_handler(event, context):
     try:
         dry_run = get_retention_dry_run()
 
+        now = datetime.now(timezone.utc)
+        deleted_versions = 0
+
         if not dry_run:
-            raise RuntimeError(
-                "Purge definitive non activee"
-            )
+            histories = load_histories(s3, bucket)
+
+            for key in histories:
+                result = execute_key_purge(
+                    s3, bucket, key, now,
+                    dry_run=False,
+                )
+
+                deleted_versions += result["deleted_versions"]
 
         report = build_retention_report(
-            s3, bucket, datetime.now(timezone.utc)
+            s3, bucket, now
         )
+
+        report["deleted_versions"] = deleted_versions
 
         overdue = (
             report["eligible_versions"]
@@ -147,7 +158,7 @@ def lambda_handler(event, context):
 
         report.update({
             "environment": environment,
-            "dry_run": True,
+            "dry_run": dry_run,
             "overdue_versions": overdue,
             "unhealthy": unhealthy,
             "status": "success",
@@ -362,10 +373,49 @@ def execute_key_purge(s3, bucket, key, now, dry_run=True):
     if dry_run:
         return result
 
-    # Activation definitive soumise a validation operationnelle.
-    raise RuntimeError(
-        "Purge definitive non activee"
-    )
+    initial_ids = set(plan["version_ids"])
+
+    for _ in range(len(initial_ids)):
+        versions, markers = read_key_history(
+            s3, bucket, key
+        )
+
+        versions = enrich_versions(
+            s3, bucket, versions
+        )
+
+        candidate = next_expired_candidate(
+            key, versions, markers, now
+        )
+
+        if candidate is None:
+            break
+
+        if candidate not in initial_ids:
+            break
+
+        s3.delete_object(
+            Bucket=bucket,
+            Key=key,
+            VersionId=candidate,
+        )
+
+        remaining, _ = read_key_history(
+            s3, bucket, key
+        )
+
+        if any(
+            version["VersionId"] == candidate
+            for version in remaining
+        ):
+            raise RuntimeError(
+                "Suppression de version non confirmee"
+            )
+
+        initial_ids.remove(candidate)
+        result["deleted_versions"] += 1
+
+    return result
 
 
 

@@ -25,6 +25,7 @@ class RetentionLambdaTests(unittest.TestCase):
         with patch.dict("os.environ", {
             "PHOTOS_BUCKET": "example-bucket",
             "SIGNALO_ENV": "test",
+            "RETENTION_DRY_RUN": "true",
         }), patch(
             "boto3.client",
             side_effect=[s3, cloudwatch],
@@ -87,6 +88,7 @@ class RetentionLambdaTests(unittest.TestCase):
         with patch.dict("os.environ", {
             "PHOTOS_BUCKET": "example-bucket",
             "SIGNALO_ENV": "test",
+            "RETENTION_DRY_RUN": "true",
         }), patch(
             "boto3.client",
         ), patch(
@@ -95,6 +97,36 @@ class RetentionLambdaTests(unittest.TestCase):
         ):
             with self.assertRaises(RuntimeError):
                 lambda_handler({}, None)
+
+
+    def test_enforcement_mode(self):
+        s3 = Mock()
+        cloudwatch = Mock()
+
+        with patch.dict("os.environ", {
+            "PHOTOS_BUCKET": "example-bucket",
+            "SIGNALO_ENV": "test",
+            "RETENTION_DRY_RUN": "false",
+        }), patch(
+            "boto3.client",
+            side_effect=[s3, cloudwatch],
+        ), patch(
+            "handler.load_histories",
+            return_value={"photos/example.jpg": {}},
+        ), patch(
+            "handler.execute_key_purge",
+            return_value={"deleted_versions": 1},
+        ) as purge, patch(
+            "handler.build_retention_report",
+            return_value=self.report,
+        ):
+            result = lambda_handler({}, None)
+
+        purge.assert_called_once()
+        self.assertFalse(result["dry_run"])
+        self.assertEqual(result["deleted_versions"], 1)
+        self.assertEqual(result["overdue_versions"], 0)
+        self.assertEqual(result["unhealthy"], 0)
 
 
 if __name__ == "__main__":

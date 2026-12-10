@@ -109,26 +109,101 @@ class RetentionExecutionTests(unittest.TestCase):
 
         self.paginator.paginate.assert_not_called()
 
-    def test_enforcement_not_yet_enabled(self):
-        self.paginator.paginate.return_value = [
-            {
-                "Versions": [
-                    self.version("expired", 1200, True)
-                ]
-            }
+    def test_permanent_deletion(self):
+        expired = self.version("expired", 1200, True)
+
+        self.paginator.paginate.side_effect = [
+            [{"Versions": [expired]}],
+            [{"Versions": [expired]}],
+            [],
         ]
+
+        result = execute_key_purge(
+            self.s3,
+            self.bucket,
+            self.key,
+            self.now,
+            dry_run=False,
+        )
+
+        self.assertEqual(result["deleted_versions"], 1)
+
+        self.s3.delete_object.assert_called_once_with(
+            Bucket=self.bucket,
+            Key=self.key,
+            VersionId="expired",
+        )
+
+        self.s3.delete_objects.assert_not_called()
+
+    def test_recent_version_not_deleted(self):
+        recent = self.version("recent", 10, True)
+
+        self.paginator.paginate.return_value = [
+            {"Versions": [recent]}
+        ]
+
+        result = execute_key_purge(
+            self.s3, self.bucket, self.key,
+            self.now, dry_run=False,
+        )
+
+        self.assertEqual(result["deleted_versions"], 0)
+        self.s3.delete_object.assert_not_called()
+
+    def test_changed_history_blocks_deletion(self):
+        expired = self.version("expired", 1200, True)
+        preserved = self.version("preserved", 10, False)
+
+        self.paginator.paginate.side_effect = [
+            [{"Versions": [expired]}],
+            [{"Versions": [expired, preserved]}],
+        ]
+
+        result = execute_key_purge(
+            self.s3, self.bucket, self.key,
+            self.now, dry_run=False,
+        )
+
+        self.assertEqual(result["deleted_versions"], 0)
+        self.s3.delete_object.assert_not_called()
+
+    def test_delete_api_failure(self):
+        expired = self.version("expired", 1200, True)
+
+        self.paginator.paginate.return_value = [
+            {"Versions": [expired]}
+        ]
+
+        self.s3.delete_object.side_effect = RuntimeError(
+            "Simulated S3 failure"
+        )
 
         with self.assertRaises(RuntimeError):
             execute_key_purge(
-                self.s3,
-                self.bucket,
-                self.key,
-                self.now,
-                dry_run=False,
+                self.s3, self.bucket, self.key,
+                self.now, dry_run=False,
             )
 
-        self.s3.delete_object.assert_not_called()
-        self.s3.delete_objects.assert_not_called()
+        self.assertEqual(self.s3.delete_object.call_count, 1)
+
+    def test_unconfirmed_deletion(self):
+        expired = self.version("expired", 1200, True)
+
+        self.paginator.paginate.return_value = [
+            {"Versions": [expired]}
+        ]
+
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "Suppression de version non confirmee",
+        ):
+            execute_key_purge(
+                self.s3, self.bucket, self.key,
+                self.now, dry_run=False,
+            )
+
+        self.assertEqual(self.s3.delete_object.call_count, 1)
 
 
 if __name__ == "__main__":
