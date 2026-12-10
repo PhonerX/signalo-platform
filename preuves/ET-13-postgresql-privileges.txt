@@ -1,0 +1,43 @@
+S1-06 — Validation des privileges PostgreSQL
+Date : 10/12/2026
+Decision : D-11
+Version PostgreSQL : 15.20
+Environnement : conteneur Docker temporaire
+
+INITIALISATION
+Creation des roles : OK
+Configuration des privileges : OK
+Migration SQL originale Signalo : OK
+
+COMPTES
+signalo_app : non privilegie
+signalo_migrate : non privilegie
+Aucun droit superutilisateur, CREATEDB, CREATEROLE,
+REPLICATION ou BYPASSRLS.
+
+PROPRIETE DES TABLES
+notifications : signalo_migrate
+reports : signalo_migrate
+schema_version : signalo_migrate
+
+TESTS FONCTIONNELS
+Lecture reports : OK
+Lecture notifications : OK
+Lecture schema_version : OK
+Permission UPDATE reports : OK
+Creation de table par signalo_app : REFUSEE
+Modification de schema_version : REFUSEE
+Suppression de reports : REFUSEE
+Creation et alteration par signalo_migrate : OK
+Conservation des trois tables initiales : OK
+
+RESULTAT
+8 tests fonctionnels sur 8 conformes.
+Controle final du schema conforme.
+
+LIMITES
+Validation PostgreSQL locale uniquement.
+Authentification par mot de passe non testee.
+Insertion et modification reelles non testees.
+Migration Python complete non testee.
+Compatibilite RDS et TLS restant a valider.
