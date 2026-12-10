@@ -128,6 +128,7 @@ resource "aws_lambda_function" "photo_retention" {
 
   depends_on = [
     aws_iam_role_policy.photo_retention,
+    aws_iam_role_policy.photo_retention_enforcement,
     aws_cloudwatch_log_group.photo_retention,
     aws_s3_bucket_versioning.photos
   ]
@@ -275,4 +276,26 @@ resource "aws_cloudwatch_metric_alarm" "retention_errors" {
   ]
 
   alarm_actions = [aws_sns_topic.data_alerts.arn]
+}
+
+resource "aws_iam_role_policy" "photo_retention_enforcement" {
+  count = var.retention_dry_run ? 0 : 1
+
+  name = "photo-retention-enforcement"
+  role = aws_iam_role.photo_retention.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+
+    Statement = [{
+      Sid    = "DeleteExpiredPhotoVersions"
+      Effect = "Allow"
+      Action = "s3:DeleteObjectVersion"
+
+      Resource = [
+        "${local.photos_bucket_arn}/photos/*",
+        "${local.photos_bucket_arn}/thumbnails/*"
+      ]
+    }]
+  })
 }
