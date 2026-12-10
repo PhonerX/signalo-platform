@@ -357,7 +357,7 @@ récupération du state Terraform, tests d'acceptation
 et maîtrise des coûts AWS.
 
 
-## 10 décembre 2026 — S1-05 : Provisionnement des services de données
+## 10/12/2026 — Provisionnement des services de données
 
 **Objectif :**
 
