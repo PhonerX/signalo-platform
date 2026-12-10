@@ -49,9 +49,14 @@ output "photos_bucket_arn" {
   value       = module.data.photos_bucket_arn
 }
 
-output "photos_application_policy_arn" {
-  description = "ARN de la politique IAM applicative S3"
-  value       = module.data.photos_application_policy_arn
+output "photos_web_policy_arn" {
+  description = "ARN de la politique IAM S3 du web"
+  value       = module.data.photos_web_policy_arn
+}
+
+output "photos_worker_policy_arn" {
+  description = "ARN de la politique IAM S3 du worker"
+  value       = module.data.photos_worker_policy_arn
 }
 
 output "redis_secret_arn" {
