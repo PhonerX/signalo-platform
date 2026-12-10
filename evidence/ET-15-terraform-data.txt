@@ -1,0 +1,195 @@
+ET-15 — Provisionnement des services de donnees
+Projet : Signalo — Valombre Agglomeration
+Ticket : S1-05
+Date : 10/12/2026
+
+1. Configuration Terraform
+
+Module reutilisable : infra/modules/data
+Configurations independantes : infra/test et infra/prod
+Terraform : 1.17.3
+Provider AWS : 6.75.0
+Region : eu-west-3
+
+Validation Terraform test et production : OK.
+Controle du formatage : OK.
+
+2. Configuration cible client
+
+TEST :
+- PostgreSQL 15.20, db.t4g.small, Single-AZ.
+- Stockage gp3 chiffre de 20 Gio.
+- Sauvegardes automatiques : 7 jours.
+- Redis OSS 7.1, cache.t4g.micro, 1 noeud.
+
+PRODUCTION :
+- PostgreSQL 15.20, db.t4g.small, Multi-AZ.
+- Stockage gp3 chiffre de 20 Gio.
+- Sauvegardes automatiques : 7 jours.
+- Protection contre la suppression RDS.
+- Redis OSS 7.1, cache.t4g.micro, 2 noeuds.
+- Basculement automatique et Multi-AZ.
+- Retention des snapshots Redis : 1 jour.
+
+3. Adaptation au compte personnel
+
+- PostgreSQL db.t4g.micro, Single-AZ.
+- Retention des sauvegardes RDS : 1 jour.
+- Redis cache.t4g.micro, 1 noeud.
+- Concurrence Lambda non reservee.
+- Controle de retention S3 en simulation.
+
+Les adaptations du compte personnel ne modifient
+pas les valeurs par defaut de la cible client.
+
+4. Resultats des plans Terraform
+
+Client TEST : 39 ajouts, 0 modification, 0 suppression.
+Client PROD : 39 ajouts, 0 modification, 0 suppression.
+Compte personnel : 39 ajouts, 0 modification, 0 suppression.
+
+Code retour des trois plans : 2.
+Aucune erreur de planification.
+
+5. Deploiement temporaire
+
+Deploiement initial partiel : 29 ressources creees.
+Deux incompatibilites identifiees :
+- Retention RDS incompatible avec le compte gratuit.
+- Action trop generale dans la politique SNS.
+
+Corrections Terraform apportees.
+Application du plan de reprise : 10 ressources creees.
+Total : 39 ressources gerees.
+Plan de convergence : aucune modification.
+
+6. Tests PostgreSQL
+
+- Resolution DNS privee : OK.
+- Connexion TCP depuis le groupe autorise : OK.
+- Verification du certificat et du nom DNS : OK.
+- Connexion TLS 1.2 : OK.
+- Connexion sans chiffrement : refusee.
+- Creation du compte applicatif non administrateur : OK.
+- Creation d'une table et insertion : OK.
+- Lecture apres reconnexion : OK.
+- Absence de privilege superutilisateur : OK.
+- Secret applicatif stocke dans Secrets Manager : OK.
+
+7. Tests Redis
+
+- Resolution DNS privee : OK.
+- Connexion TCP depuis le groupe autorise : OK.
+- Verification du certificat et du nom DNS : OK.
+- Connexion sans authentification : refusee.
+- Connexion TLS authentifiee : PONG.
+- Ecriture SET : OK.
+- Lecture GET apres reconnexion : OK.
+- Chiffrement au repos et en transit : active.
+- Politique memoire : noeviction.
+
+La persistance apres redemarrage et le basculement
+Multi-AZ n'ont pas ete testes.
+
+8. Tests S3
+
+- Buckets distincts par environnement.
+- Blocage complet des acces publics.
+- Chiffrement SSE-S3.
+- Versionnement active.
+- Politique imposant HTTPS.
+- Ecriture de deux versions d'un objet fictif : OK.
+- Lecture des deux versions : OK.
+- Comparaison du contenu courant : OK.
+- Simulation de retention : 2 versions preservees.
+- Aucune suppression par la Lambda.
+
+9. Restrictions reseau
+
+PostgreSQL et Redis non exposes publiquement.
+Connexions autorisees depuis le groupe des noeuds.
+Connexions depuis un groupe non autorise : timeout.
+
+Le test valide la restriction reseau combinee.
+L'isolation applicative entre namespaces reste
+a verifier lors du deploiement des applications.
+
+10. Supervision des sauvegardes
+
+- Lambda de controle toutes les 15 minutes.
+- Seuil d'alerte : 30 minutes.
+- Invocation manuelle : succes.
+- Age du dernier point restaurable : environ 3,44 min.
+- Metrique BackupUnhealthy : 0.
+- Quatre alarmes CloudWatch operationnelles.
+- Actions CloudWatch vers SNS : succes.
+
+La reception humaine des notifications SNS et
+l'execution planifiee restent a verifier.
+
+11. Retention des photos
+
+Regles de cycle de vie S3 :
+- Expiration des versions courantes : 1095 jours.
+- Expiration des versions non courantes : 7 jours.
+- Nettoyage des marqueurs de suppression expires.
+
+Lambda de controle quotidien :
+- Inventaire pagine des versions.
+- Controle des identifiants de versions.
+- Identification des versions expirees.
+- Gestion de la date initiale des versions restaurees.
+- Lecture des tags limitee aux prefixes autorises.
+- Selection prudente des candidats a la purge.
+- Metriques et alertes CloudWatch.
+- Mode simulation par defaut.
+
+Limite importante :
+La suppression definitive par la Lambda reste
+desactivee. La retention absolue D-15 n'est donc
+pas integralement mise en oeuvre.
+
+La procedure de restauration doit conserver
+le tag original-created-at.
+
+Les modifications concurrentes, la charge de
+l'inventaire et la lecture des tags doivent
+etre prises en compte avant activation.
+
+12. Tests unitaires finaux
+
+Controle de retention S3 : 68 tests reussis.
+Supervision des sauvegardes : 5 tests reussis.
+Total : 73 tests reussis.
+
+Les evolutions de la Lambda posterieures au test AWS
+ont ete validees localement avec des objets simules.
+
+13. Nettoyage du compte personnel
+
+39 ressources temporaires detruites.
+Code retour Terraform : 0.
+Etat Terraform test : vide.
+
+Inventaires AWS :
+- Instances RDS : aucune.
+- Groupes Redis : aucun.
+- Lambdas temporaires : aucune.
+- Planifications temporaires : aucune.
+- Buckets photos temporaires : aucun.
+- Secrets applicatifs temporaires actifs : aucun.
+
+Infrastructure conservee :
+- Etat shared : 48 ressources.
+- Etat bootstrap : 6 ressources.
+
+14. Conclusion
+
+Provisionnement, chiffrement, restrictions reseau,
+connexions et stockage valides sur le compte personnel.
+
+Architecture cible client validee par plan Terraform.
+La haute disponibilite de production n'a pas ete
+deployee ni testee sur le compte personnel.
+
+La purge absolue D-15 reste a finaliser.

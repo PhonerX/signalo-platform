@@ -357,6 +357,108 @@ récupération du state Terraform, tests d'acceptation
 et maîtrise des coûts AWS.
 
 
+## 10 décembre 2026 — S1-05 : Provisionnement des services de données
+
+**Objectif :**
+
+Provisionner les services PostgreSQL, Redis et S3
+des environnements TEST et PROD avec Terraform.
+
+**Ce qui a été réalisé :**
+
+- Création du module Terraform réutilisable `infra/modules/data/`.
+- Séparation des configurations `infra/test/` et `infra/prod/`.
+- Configuration de PostgreSQL 15.20 et Redis OSS 7.1.
+- Création de buckets S3 privés, chiffrés et versionnés.
+- Gestion des secrets avec AWS Secrets Manager.
+- Configuration des sauvegardes et de leur supervision.
+- Configuration des alarmes CloudWatch et des notifications SNS.
+- Développement du contrôle quotidien de rétention S3.
+- Tests de connexion TLS, d'authentification et de persistance.
+- Validation des restrictions réseau.
+- Nettoyage des ressources temporaires.
+
+**Décisions et raisons :**
+
+La configuration cible conserve PostgreSQL db.t4g.small,
+sept jours de sauvegardes et la haute disponibilité
+des services de production.
+
+Le compte personnel utilise temporairement db.t4g.micro,
+un jour de sauvegardes RDS et une concurrence Lambda
+non réservée afin de respecter les restrictions AWS Free.
+
+Les valeurs cibles du client restent inchangées.
+
+**Difficultés rencontrées :**
+
+Le premier déploiement a rencontré deux erreurs :
+
+- Rétention RDS incompatible avec le compte gratuit.
+- Action trop générale dans la politique SNS.
+
+Les paramètres Terraform et les permissions SNS ont
+été corrigés. Un plan de reprise a permis de créer
+les dix ressources manquantes.
+
+Un incident de collage dans CloudShell a également
+endommagé cinq fichiers Terraform locaux.
+Les fichiers ont été restaurés depuis Git sans perte
+des modifications légitimes.
+
+**Résultat :**
+
+- 39 ressources Terraform déployées temporairement.
+- Connexions PostgreSQL et Redis chiffrées : OK.
+- Authentification et restrictions réseau : OK.
+- Lecture des données après reconnexion : OK.
+- Lecture de deux versions S3 : OK.
+- Supervision des sauvegardes : OK.
+- Actions CloudWatch vers SNS : OK.
+- 68 tests unitaires de rétention réussis.
+- 5 tests unitaires de supervision réussis.
+- Trois plans Terraform conformes.
+- Absence de dérive avant nettoyage.
+- 39 ressources temporaires supprimées.
+- 48 ressources shared et 6 ressources bootstrap conservées.
+
+Aucun passage vers un compte AWS Paid n'a été nécessaire.
+
+**Limites de la validation :**
+
+La haute disponibilité de production n'a pas été
+déployée sur le compte personnel.
+
+La restauration des sauvegardes, le basculement Redis,
+la réception humaine des notifications SNS et
+l'isolation applicative restent à valider.
+
+La Lambda de rétention identifie les versions expirées
+et prend en compte les dates initiales des objets restaurés.
+Cependant, la suppression définitive reste désactivée.
+
+La rétention absolue D-15 reste donc à finaliser.
+Les dernières évolutions de la Lambda ont été testées
+localement, sans nouveau déploiement AWS.
+
+**Preuves :**
+
+- `infra/modules/data/`
+- `infra/test/`
+- `infra/prod/`
+- `scripts/package-lambdas.py`
+- `evidence/ET-15-terraform-data.txt`
+- Commit Git : `b375948`
+
+**Compétences mises en pratique :**
+
+Infrastructure as Code, Amazon RDS, PostgreSQL,
+ElastiCache, Redis, Amazon S3, chiffrement TLS,
+gestion des secrets, IAM, AWS Lambda, EventBridge
+Scheduler, CloudWatch, SNS, tests unitaires Python,
+diagnostic Terraform et maîtrise des coûts AWS.
+
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet
