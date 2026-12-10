@@ -34,3 +34,12 @@ output "security_group_ids" {
     for name, sg in aws_security_group.role : name => sg.id
   }
 }
+
+output "eks_workload_identity" {
+  description = "Informations EKS pour les identites applicatives"
+
+  value = var.enable_eks ? {
+    name = aws_eks_cluster.main[0].name
+    arn  = aws_eks_cluster.main[0].arn
+  } : null
+}

@@ -12,6 +12,11 @@ data "terraform_remote_state" "shared" {
 module "data" {
   source = "../modules/data"
 
+  eks_workload_identity = try(
+    data.terraform_remote_state.shared.outputs.eks_workload_identity,
+    null
+  )
+
   environment = "prod"
 
   data_subnet_ids = data.terraform_remote_state.shared.outputs.prod_data_subnet_ids

@@ -112,3 +112,14 @@ variable "rds_backup_retention_days" {
     error_message = "La retention doit etre de 1 ou 7 jours."
   }
 }
+
+variable "eks_workload_identity" {
+  description = "Cluster EKS pour les associations Pod Identity"
+
+  type = object({
+    name = string
+    arn  = string
+  })
+
+  default = null
+}
