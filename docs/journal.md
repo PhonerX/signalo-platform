@@ -468,3 +468,29 @@ diagnostic Terraform et maîtrise des coûts AWS.
 - **Difficulté rencontrée :** erreur exacte, recherches, sources, essais et résultat.
 - **Preuves enregistrées :**
 - **Compétences :**
+
+### 10/12/2026 - S1-05 : validation de la purge S3
+
+La purge definitive des versions S3 expirees a ete implementee
+conformement a la decision D-15 et a l'exigence ET-10.
+
+Les 79 tests unitaires des fonctions Lambda sont reussis.
+
+Une recette sur AWS a permis de verifier :
+- la detection des versions expirees en mode simulation ;
+- la suppression definitive des trois versions expirees ;
+- la conservation exacte des quatre autres versions ;
+- le respect des prefixes autorises ;
+- l'absence de nouveaux marqueurs de suppression ;
+- l'idempotence de la purge.
+
+Les ressources temporaires de recette ont ete supprimees.
+
+Le mode simulation reste active par defaut. La purge definitive
+necessite une activation explicite et une concurrence reservee
+de 1.
+
+La mise en production reste conditionnee a la validation de la
+charge attendue et a la coordination des operations de restauration.
+
+Preuve : evidence/ET-15-terraform-data.txt.

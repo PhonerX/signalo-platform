@@ -193,3 +193,68 @@ La haute disponibilite de production n'a pas ete
 deployee ni testee sur le compte personnel.
 
 La purge absolue D-15 reste a finaliser.
+
+=== Validation complementaire D-15 / ET-10 ===
+Date : 10/12/2026
+Region : eu-west-3
+
+Implementation de la purge definitive :
+- Conservation absolue de 1095 jours.
+- Prise en compte de la date originale de creation.
+- Verification des versions avant suppression.
+- Suppression par identifiant de version S3.
+- Permissions IAM limitees aux prefixes photos/ et thumbnails/.
+- Mode simulation active par defaut.
+- Concurrence reservee de 1 exigee pour la purge.
+
+Tests unitaires :
+- Lambda retention S3 : 74 tests reussis.
+- Lambda surveillance RDS : 5 tests reussis.
+- Total : 79 tests reussis.
+
+Recette AWS sur un bucket temporaire prive :
+- Versioning active.
+- Chiffrement SSE-S3 AES256.
+- Sept versions fictives.
+- Trois versions expirees simulees.
+- Quatre versions a conserver.
+
+Simulation :
+- Six versions analysees dans les prefixes autorises.
+- Trois versions expirees detectees.
+- Aucune suppression.
+- Sept versions conservees.
+- Execution reussie.
+
+Purge definitive :
+- Trois versions expirees supprimees.
+- Quatre versions conservees.
+- Aucune suppression inattendue.
+- Aucun nouveau marqueur de suppression.
+- Comparaison independante des identifiants de versions : OK.
+- Aucune version en retard apres la purge.
+
+Idempotence :
+- Deuxieme execution reussie.
+- Aucune suppression supplementaire.
+- Inventaire S3 identique avant et apres.
+- Resultat : PASS.
+
+Nettoyage :
+- Lambda temporaire supprimee.
+- Role IAM temporaire supprime.
+- Groupe de logs temporaire supprime.
+- Bucket temporaire supprime.
+- Nombre de buckets revenu a la valeur initiale : 1.
+
+Limites :
+- Recette realisee sur des donnees fictives.
+- Anciennete simulee par le tag original-created-at.
+- Execution manuelle sans planification automatique.
+- Charge de production non testee.
+- Operations concurrentes de restauration non testees.
+- La verification et la suppression S3 ne sont pas atomiques.
+- Activation en production soumise a validation operationnelle.
+- Aucun deploiement de production realise.
+
+Resultat : recette fonctionnelle de la purge S3 reussie.

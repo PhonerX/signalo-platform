@@ -53,3 +53,30 @@ validée en fonction du volume réel de versions.
 
 La purge définitive reste désactivée tant que
 son implémentation et ses tests ne sont pas validés.
+
+## Etat de validation au 10/12/2026
+
+La purge definitive a ete validee sur AWS avec sept versions
+fictives : trois suppressions attendues et quatre conservations.
+
+Une seconde execution a confirme l'idempotence du traitement.
+
+Le mode simulation reste le comportement par defaut.
+
+### Conditions prealables a l'activation
+
+- Validation explicite par le responsable technique.
+- Analyse prealable des rapports de simulation.
+- Validation des performances au volume cible.
+- Coordination des restaurations et modifications administratives.
+- Concurrence Lambda reservee de 1.
+- Controle des permissions IAM et des alarmes CloudWatch.
+- Preservation de la date originale lors des restaurations.
+
+La verification des versions et leur suppression ne constituent
+pas une transaction atomique S3.
+
+La recette fonctionnelle ne constitue donc pas une autorisation
+automatique de mise en production.
+
+Preuve : evidence/ET-15-terraform-data.txt.
