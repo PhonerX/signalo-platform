@@ -79,3 +79,20 @@ class EnforcementPlanningTests(unittest.TestCase):
         ]
 
         self.assertIsNone(self.candidate(versions))
+
+    def test_candidate_revalidated_after_history_change(self):
+        expired = self.version("expired", 1200, True)
+
+        self.assertEqual(
+            self.candidate([expired]),
+            "expired",
+        )
+
+        changed_history = [
+            expired,
+            self.version("preserved", 10, False),
+        ]
+
+        self.assertIsNone(
+            self.candidate(changed_history)
+        )
