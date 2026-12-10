@@ -1,0 +1,275 @@
+from datetime import timedelta
+
+
+RETENTION_DAYS = 1095
+ALLOWED_PREFIXES = ("photos/", "thumbnails/")
+
+
+def is_allowed_key(key):
+    """Verifie le perimetre des objets concernes."""
+
+    return key.startswith(ALLOWED_PREFIXES)
+
+
+def is_expired(last_modified, now):
+    """Verifie l'age absolu d'une version."""
+
+    cutoff = now - timedelta(days=RETENTION_DAYS)
+
+    return last_modified <= cutoff
+
+
+def select_expired_versions(versions, now):
+    """Selectionne les versions eligibles a la purge."""
+
+    expired = [
+        version
+        for version in versions
+        if is_allowed_key(version["Key"])
+        and is_expired(version["LastModified"], now)
+    ]
+
+    return sorted(
+        expired,
+        key=lambda version: (
+            version["IsLatest"],
+            version["LastModified"],
+        ),
+    )
+
+
+def scan_versions(s3, bucket, now):
+    """Analyse toutes les versions des prefixes autorises."""
+
+    result = {
+        "scanned_versions": 0,
+        "expired_versions": 0,
+        "expired_current_versions": 0,
+        "expired_noncurrent_versions": 0,
+        "preserved_versions": 0,
+        "delete_markers": 0,
+    }
+
+    paginator = s3.get_paginator("list_object_versions")
+
+    for prefix in ALLOWED_PREFIXES:
+        pages = paginator.paginate(
+            Bucket=bucket,
+            Prefix=prefix,
+        )
+
+        for page in pages:
+            for version in page.get("Versions", []):
+                if not version["Key"].startswith(prefix):
+                    continue
+
+                result["scanned_versions"] += 1
+
+                if is_expired(version["LastModified"], now):
+                    result["expired_versions"] += 1
+
+                    if version["IsLatest"]:
+                        result["expired_current_versions"] += 1
+                    else:
+                        result["expired_noncurrent_versions"] += 1
+                else:
+                    result["preserved_versions"] += 1
+
+            for marker in page.get("DeleteMarkers", []):
+                if marker["Key"].startswith(prefix):
+                    result["delete_markers"] += 1
+
+    return result
+
+
+def lambda_handler(event, context):
+    """Execute le controle quotidien de retention S3."""
+
+    import json
+    import os
+    from datetime import datetime, timezone
+
+    import boto3
+
+    bucket = os.environ["PHOTOS_BUCKET"]
+    environment = os.environ["SIGNALO_ENV"]
+
+    s3 = boto3.client("s3")
+    cloudwatch = boto3.client("cloudwatch")
+
+    try:
+        report = build_retention_report(
+            s3, bucket, datetime.now(timezone.utc)
+        )
+
+        overdue = (
+            report["eligible_versions"]
+            + report["blocked_current_versions"]
+        )
+
+        unhealthy = int(
+            overdue > 0
+            or report["invalid_histories"] > 0
+        )
+
+        dimensions = [
+            {
+                "Name": "Environment",
+                "Value": environment,
+            }
+        ]
+
+        metrics = [
+            {
+                "MetricName": name,
+                "Dimensions": dimensions,
+                "Value": value,
+                "Unit": "Count",
+            }
+            for name, value in [
+                ("OverdueVersions", overdue),
+                ("RetentionUnhealthy", unhealthy),
+                ("ScanCompleted", 1),
+            ]
+        ]
+
+        cloudwatch.put_metric_data(
+            Namespace="Signalo/Retention",
+            MetricData=metrics,
+        )
+
+        report.update({
+            "environment": environment,
+            "dry_run": True,
+            "overdue_versions": overdue,
+            "unhealthy": unhealthy,
+            "status": "success",
+        })
+
+        print(json.dumps(report))
+
+        return report
+
+    except Exception as exc:
+        print(json.dumps({
+            "environment": environment,
+            "status": "error",
+            "error_type": type(exc).__name__,
+        }))
+
+        raise RuntimeError(
+            "Echec du controle de retention S3"
+        ) from None
+
+
+def plan_key_purge(key, versions, markers, now):
+    """Prepare une purge prudente pour une seule cle S3."""
+
+    if not is_allowed_key(key):
+        raise ValueError("Prefixe non autorise")
+
+    entries = versions + markers
+
+    if any(entry["Key"] != key for entry in entries):
+        raise ValueError("Versions de plusieurs objets")
+
+    if entries:
+        latest_count = sum(
+            entry["IsLatest"] for entry in entries
+        )
+
+        if latest_count != 1:
+            raise ValueError("Historique de versions incoherent")
+
+    expired = select_expired_versions(versions, now)
+
+    preserved = [
+        version
+        for version in versions
+        if not is_expired(version["LastModified"], now)
+    ]
+
+    candidates = []
+    blocked = 0
+
+    for version in expired:
+        if version["IsLatest"] and preserved:
+            blocked += 1
+            continue
+
+        candidates.append(version["VersionId"])
+
+    return {
+        "version_ids": candidates,
+        "blocked_current_versions": blocked,
+        "preserved_versions": len(preserved),
+        "preserved_markers": len(markers),
+    }
+
+
+def build_retention_report(s3, bucket, now):
+    """Analyse les historiques complets sans supprimer les objets."""
+
+    histories = {}
+    paginator = s3.get_paginator("list_object_versions")
+
+    for prefix in ALLOWED_PREFIXES:
+        for page in paginator.paginate(
+            Bucket=bucket,
+            Prefix=prefix,
+        ):
+            for field in ("Versions", "DeleteMarkers"):
+                for entry in page.get(field, []):
+                    key = entry["Key"]
+
+                    if not key.startswith(prefix):
+                        continue
+
+                    history = histories.setdefault(
+                        key,
+                        {
+                            "Versions": [],
+                            "DeleteMarkers": [],
+                        },
+                    )
+
+                    history[field].append(entry)
+
+    report = {
+        "scanned_keys": len(histories),
+        "scanned_versions": 0,
+        "eligible_versions": 0,
+        "blocked_current_versions": 0,
+        "preserved_versions": 0,
+        "preserved_markers": 0,
+        "invalid_histories": 0,
+        "deleted_versions": 0,
+    }
+
+    for key, history in histories.items():
+        versions = history["Versions"]
+        markers = history["DeleteMarkers"]
+
+        report["scanned_versions"] += len(versions)
+
+        try:
+            plan = plan_key_purge(
+                key, versions, markers, now
+            )
+
+        except ValueError:
+            report["invalid_histories"] += 1
+            continue
+
+        report["eligible_versions"] += len(
+            plan["version_ids"]
+        )
+
+        for field in (
+            "blocked_current_versions",
+            "preserved_versions",
+            "preserved_markers",
+        ):
+            report[field] += plan[field]
+
+    return report

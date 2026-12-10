@@ -1,0 +1,23 @@
+variable "shared_state_bucket" {
+  description = "Bucket prive contenant le state Terraform partage"
+  type        = string
+}
+
+variable "rds_instance_class" {
+  description = "Type RDS cible ou adapte aux essais de formation"
+  type        = string
+  default     = "db.t4g.small"
+}
+
+variable "redis_auth_token" {
+  description = "Jeton Redis propre a l'environnement"
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+}
+
+variable "redis_auth_token_version" {
+  description = "Version du jeton Redis"
+  type        = number
+  default     = 1
+}

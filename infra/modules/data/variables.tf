@@ -1,0 +1,86 @@
+variable "environment" {
+  description = "Environnement Signalo"
+  type        = string
+
+  validation {
+    condition     = contains(["test", "prod"], var.environment)
+    error_message = "L'environnement doit etre test ou prod."
+  }
+}
+
+variable "data_subnet_ids" {
+  description = "Sous-reseaux prives dedies aux donnees"
+  type        = list(string)
+}
+
+variable "rds_security_group_id" {
+  description = "Groupe de securite PostgreSQL"
+  type        = string
+}
+
+variable "redis_security_group_id" {
+  description = "Groupe de securite Redis"
+  type        = string
+}
+
+variable "rds_instance_class" {
+  description = "Type d'instance RDS PostgreSQL"
+  type        = string
+  default     = "db.t4g.small"
+}
+
+variable "rds_engine_version" {
+  description = "Version PostgreSQL validee"
+  type        = string
+  default     = "15.20"
+}
+
+variable "rds_multi_az" {
+  description = "Activation de la haute disponibilite RDS"
+  type        = bool
+}
+
+variable "redis_node_type" {
+  description = "Type de noeud ElastiCache"
+  type        = string
+  default     = "cache.t4g.micro"
+}
+
+variable "redis_engine_version" {
+  description = "Version Redis OSS validee"
+  type        = string
+  default     = "7.1"
+}
+
+variable "redis_node_count" {
+  description = "Nombre de noeuds Redis"
+  type        = number
+
+  validation {
+    condition     = contains([1, 2], var.redis_node_count)
+    error_message = "Le nombre de noeuds doit etre 1 ou 2."
+  }
+}
+
+variable "redis_snapshot_retention_days" {
+  description = "Duree de retention des snapshots Redis"
+  type        = number
+}
+
+variable "redis_auth_token" {
+  description = "Jeton d'authentification Redis"
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = length(var.redis_auth_token) >= 16 && length(var.redis_auth_token) <= 128
+    error_message = "Le jeton Redis doit contenir entre 16 et 128 caracteres."
+  }
+}
+
+variable "redis_auth_token_version" {
+  description = "Version du jeton Redis pour sa rotation"
+  type        = number
+  default     = 1
+}
