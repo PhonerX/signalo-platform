@@ -21,3 +21,9 @@ variable "retention_dry_run" {
   type        = bool
   default     = true
 }
+
+variable "secret_sync_principal_arn" {
+  description = "Identite autorisee a synchroniser les secrets"
+  type        = string
+  default     = null
+}

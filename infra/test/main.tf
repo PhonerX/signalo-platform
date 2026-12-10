@@ -12,6 +12,8 @@ data "terraform_remote_state" "shared" {
 module "data" {
   source = "../modules/data"
 
+  secret_sync_principal_arn = var.secret_sync_principal_arn
+
   allow_data_without_eks = var.allow_data_without_eks
 
   eks_workload_identity = try(

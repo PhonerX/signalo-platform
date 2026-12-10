@@ -129,3 +129,21 @@ variable "allow_data_without_eks" {
   type        = bool
   default     = false
 }
+
+variable "secret_sync_principal_arn" {
+  description = "Identite IAM autorisee a synchroniser les secrets"
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.secret_sync_principal_arn == null ||
+      can(regex(
+        "^arn:aws:iam::[0-9]{12}:(user|role)/.+$",
+        var.secret_sync_principal_arn
+      ))
+    )
+
+    error_message = "Une identite IAM utilisateur ou role valide est requise."
+  }
+}

@@ -45,3 +45,9 @@ variable "allow_data_without_eks" {
   type        = bool
   default     = false
 }
+
+variable "secret_sync_principal_arn" {
+  description = "Identite autorisee a synchroniser les secrets"
+  type        = string
+  default     = null
+}
