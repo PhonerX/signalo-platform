@@ -458,6 +458,190 @@ gestion des secrets, IAM, AWS Lambda, EventBridge
 Scheduler, CloudWatch, SNS, tests unitaires Python,
 diagnostic Terraform et maîtrise des coûts AWS.
 
+## 10/12/2026 — S1-05 : validation de la purge S3
+
+**Ce qui a été réalisé :**
+
+- Implémentation de la purge définitive des versions S3 expirées conformément à D-15 et ET-10.
+- Exécution des 79 tests unitaires des fonctions Lambda.
+- Recette sur AWS et suppression des ressources temporaires après validation.
+
+**Décisions et raisons :**
+
+Le mode simulation reste activé par défaut. La purge définitive nécessite une activation explicite et une concurrence réservée de 1.
+
+**Résultat :**
+
+- 79 tests unitaires réussis.
+- Détection des versions expirées en mode simulation.
+- Suppression définitive des trois versions expirées.
+- Conservation exacte des quatre autres versions.
+- Respect des préfixes autorisés.
+- Absence de nouveaux marqueurs de suppression.
+- Idempotence de la purge.
+
+**Limites de la validation :**
+
+La mise en production reste conditionnée à la validation de la charge attendue et à la coordination des opérations de restauration.
+
+**Preuves :**
+
+- `evidence/ET-15-terraform-data.txt`
+
+**Compétences mises en pratique :**
+
+Amazon S3, gestion du cycle de vie des données, AWS Lambda, tests unitaires et recette technique.
+
+## 11/12/2026 — S1-06 : IAM et secrets applicatifs
+
+**Ce qui a été réalisé :**
+
+- Séparation des rôles IAM web et worker avec EKS Pod Identity.
+- Application du principe du moindre privilège.
+- Séparation des identités administratives et applicatives.
+- Initialisation de quatre secrets AWS Secrets Manager.
+- Injection administrative manuelle des secrets Kubernetes.
+- Validation des comptes PostgreSQL applicatif et migration.
+
+**Décisions et raisons :**
+
+Les ressources temporaires sont supprimées après la recette afin de préserver les crédits AWS du compte personnel.
+
+**Difficultés rencontrées :**
+
+Le client redis-cli a rencontré une erreur de vérification du certificat TLS. Le diagnostic progressif a confirmé le fonctionnement du DNS et du réseau TCP.
+
+Le remplacement du client de test par Python 3.12 a permis de vérifier le certificat et le nom du serveur, puis de valider l'authentification et les opérations Redis.
+
+Aucun assouplissement des contrôles de sécurité n'a été nécessaire.
+
+**Résultat :**
+
+- 54 simulations IAM et 26 contrôles RBAC validés.
+- Recette fonctionnelle des autorisations et refus S3.
+- Trois Jobs Kubernetes de connectivité validés.
+- 54 ressources temporaires test et 33 ressources EKS/NAT détruites après la recette.
+- 48 ressources du socle réseau et backend Terraform conservés.
+- Absence de dérive dans le plan Terraform final.
+
+**Limites de la validation :**
+
+À ce stade, l'utilitaire de synchronisation automatique des secrets, la validation du client redis-py lors du déploiement Signalo et la recette complète de production restaient à finaliser. La décision D-11 ci-dessous précise la suite retenue pour la synchronisation.
+
+**Preuves :**
+
+- `preuves/ET-05-iam-s1-06.txt`
+- `preuves/ET-12-validation-securite-s1-06.txt`
+- `preuves/ET-13-secrets-s1-06.txt`
+
+**Compétences mises en pratique :**
+
+IAM, EKS Pod Identity, RBAC, gestion des secrets, moindre privilège, authentification PostgreSQL et Redis, diagnostic TLS et maîtrise des coûts AWS.
+
+## 11/12/2026 — Confirmation D-11
+
+**Ce qui a été réalisé :**
+
+- Confirmation de l'architecture manuelle initiale.
+- Validation de l'injection manuelle sur AWS et Kubernetes.
+- Exécution des 114 tests unitaires de synchronisation.
+
+**Décisions et raisons :**
+
+La synchronisation administrative reste effectuée à la demande, sans opérateur de synchronisation supplémentaire et dans le respect du principe du moindre privilège.
+
+Cette décision limite la complexité opérationnelle et respecte les objectifs de maîtrise des coûts.
+
+**Résultat :**
+
+114 tests unitaires de synchronisation réussis et injection manuelle validée.
+
+**Limites de la validation :**
+
+À ce stade, le parcours administratif complet restait à valider lors du prochain déploiement.
+
+**Compétences mises en pratique :**
+
+Gestion des secrets, contrôle des accès, tests unitaires et choix d'architecture.
+
+## 11/12/2026 — S1-07 : construction et publication ECR
+
+**Ce qui a été réalisé :**
+
+- Construction d'une image commune web, worker et migration.
+- Utilisation de Python 3.12 et de dépendances figées.
+- Configuration de l'exécution non-root.
+- Analyse Trivy avant et après remédiation.
+- Création du registre ECR avec Terraform.
+- Publication de Signalo 1.0.0-training.
+- Vérification de la récupération par digest et de l'intégrité.
+- Suppression de l'image temporaire de recette.
+- Exécution du scan ECR.
+
+**Décisions et raisons :**
+
+L'application fournie est conservée. Le registre ECR est privé, chiffré et immuable.
+
+**Résultat :**
+
+- 13 tests applicatifs réussis.
+- Réduction des constats Trivy de 312 à 254.
+- Absence de dérive Terraform après application.
+- Immuabilité des tags validée.
+- Récupération par digest et intégrité validées.
+- Scan ECR terminé.
+- Recette technique de publication validée.
+
+**Limites de la validation :**
+
+La recette de sécurité reste partielle en raison des vulnérabilités critiques résiduelles. La mise en production reste bloquée.
+
+**Compétences mises en pratique :**
+
+Docker, conteneurisation, Amazon ECR, Infrastructure as Code, tests applicatifs, analyse de vulnérabilités et intégrité des images.
+
+## 11/12/2026 — S1-08 : recette Signalo 1.0.0
+
+**Ce qui a été réalisé :**
+
+- Déploiement EKS de Signalo 1.0.0 en recette.
+- Migration PostgreSQL et vérification des permissions.
+- Injection des quatre secrets applicatifs.
+- Vérification des sondes web et worker.
+- Création du signalement fictif SIG-DBNV3U.
+- Traitement de la photo et génération de la miniature.
+- Vérification de la notification Voirie en base.
+- Authentification agent et modification du statut.
+- Remplacement des pods pour vérifier la persistance.
+- Création d'un snapshot RDS manuel chiffré.
+- Destruction sélective des ressources temporaires.
+- Ajout du paramètre Terraform de restauration RDS.
+
+**Décisions et raisons :**
+
+Les ressources persistantes peu coûteuses sont conservées entre les sessions de formation afin de limiter les opérations manuelles de réinitialisation.
+
+**Résultat :**
+
+- Migration PostgreSQL réussie en 9 secondes.
+- Permissions PostgreSQL et sondes web et worker conformes.
+- Notification Voirie vérifiée en base.
+- Authentification agent et modification du statut réussies.
+- Persistance du signalement et de la miniature démontrée après remplacement des pods.
+- Conservation des secrets et des données S3 vérifiée.
+
+**Limites de la validation :**
+
+La restauration effective reste à démontrer. L'accès HTTPS sera traité en S2-04.
+
+**Preuves :**
+
+- `preuves/ET-06-recette-signalo-1.0.0.txt`
+- `docs/redemarrage-recette.md`
+
+**Compétences mises en pratique :**
+
+Déploiement Kubernetes, migrations PostgreSQL, tests de recette, persistance des données, sauvegarde RDS, Infrastructure as Code et maîtrise des coûts AWS.
 
 ## Modèle pour les prochaines séances
 
@@ -468,141 +652,3 @@ diagnostic Terraform et maîtrise des coûts AWS.
 - **Difficulté rencontrée :** erreur exacte, recherches, sources, essais et résultat.
 - **Preuves enregistrées :**
 - **Compétences :**
-
-### 10/12/2026 - S1-05 : validation de la purge S3
-
-La purge definitive des versions S3 expirees a ete implementee
-conformement a la decision D-15 et a l'exigence ET-10.
-
-Les 79 tests unitaires des fonctions Lambda sont reussis.
-
-Une recette sur AWS a permis de verifier :
-- la detection des versions expirees en mode simulation ;
-- la suppression definitive des trois versions expirees ;
-- la conservation exacte des quatre autres versions ;
-- le respect des prefixes autorises ;
-- l'absence de nouveaux marqueurs de suppression ;
-- l'idempotence de la purge.
-
-Les ressources temporaires de recette ont ete supprimees.
-
-Le mode simulation reste active par defaut. La purge definitive
-necessite une activation explicite et une concurrence reservee
-de 1.
-
-La mise en production reste conditionnee a la validation de la
-charge attendue et a la coordination des operations de restauration.
-
-Preuve : evidence/ET-15-terraform-data.txt.
-
-### 11/12/2026 — S1-06 : IAM et secrets applicatifs
-
-- Separation des roles IAM web et worker avec EKS Pod Identity.
-- Application du principe du moindre privilege.
-- Separation des identites administratives et applicatives.
-- Validation de 54 simulations IAM et 26 controles RBAC.
-- Recette fonctionnelle des autorisations et refus S3.
-- Initialisation de quatre secrets AWS Secrets Manager.
-- Injection administrative manuelle des secrets Kubernetes.
-- Validation des comptes PostgreSQL applicatif et migration.
-- Validation de trois Jobs Kubernetes de connectivite.
-
-#### Incident TLS Redis
-
-Le client redis-cli a rencontre une erreur de verification
-du certificat TLS. Le diagnostic progressif a confirme
-le fonctionnement du DNS et du reseau TCP.
-
-Le remplacement du client de test par Python 3.12 a permis
-de verifier le certificat et le nom du serveur, puis de
-valider l'authentification et les operations Redis.
-
-Aucun assouplissement des controles de securite
-n'a ete necessaire.
-
-#### Maitrise des couts
-
-Les 54 ressources temporaires test et les 33 ressources
-EKS/NAT ont ete detruites apres la recette.
-
-Les 48 ressources du socle reseau et le backend Terraform
-sont conserves. Le plan Terraform final ne presente
-aucune derive.
-
-#### Travaux restant a finaliser
-
-- Utilitaire de synchronisation automatique des secrets.
-- Validation du client redis-py lors du deploiement Signalo.
-- Recette complete de l'environnement de production.
-
-Preuves :
-- preuves/ET-05-iam-s1-06.txt
-- preuves/ET-12-validation-securite-s1-06.txt
-- preuves/ET-13-secrets-s1-06.txt
-
-### 11/12/2026 — Confirmation D-11
-
-- Conservation de l'architecture manuelle initiale.
-- Synchronisation administrative a la demande.
-- Aucun operateur de synchronisation supplementaire.
-- Conservation du principe du moindre privilege.
-- 114 tests unitaires de synchronisation reussis.
-- Injection manuelle validee sur AWS et Kubernetes.
-- Validation restante du parcours administratif complet
-  lors du prochain deploiement.
-
-Cette decision limite la complexite operationnelle
-et respecte les objectifs de maitrise des couts.
-
-### 11/12/2026 - S1-07 : Construction et publication ECR
-
-- Construction d'une image commune web, worker et migration.
-- Python 3.12 et dependances figees.
-- Execution non-root.
-- 13 tests applicatifs reussis.
-- Analyse Trivy avant et apres remediation.
-- Reduction des constats de 312 a 254.
-- Conservation de l'application fournie.
-- Registre ECR prive, chiffre et immuable.
-- Creation du registre avec Terraform.
-- Aucune derive Terraform apres application.
-- Immuabilite des tags validee.
-- Publication de Signalo 1.0.0-training.
-- Recuperation par digest et integrite validees.
-- Suppression de l'image temporaire de recette.
-- Scan ECR termine.
-
-La recette technique de publication est validee.
-
-La recette de securite reste partielle en raison
-des vulnerabilites critiques residuelles.
-
-La mise en production reste bloquee.
-
-## 11 décembre 2026 — S1-08 : recette Signalo 1.0.0
-
-- Déploiement EKS de Signalo 1.0.0 en recette.
-- Migration PostgreSQL réussie en 9 secondes.
-- Permissions PostgreSQL vérifiées.
-- Injection des quatre secrets applicatifs.
-- Sondes web et worker conformes.
-- Création du signalement fictif SIG-DBNV3U.
-- Traitement de la photo et génération de la miniature.
-- Notification Voirie vérifiée en base.
-- Authentification agent et modification du statut réussies.
-- Persistance du signalement et de la miniature démontrée
-  après remplacement des pods.
-- Snapshot RDS manuel chiffré créé.
-- Destruction sélective des ressources temporaires.
-- Conservation vérifiée des secrets et des données S3.
-- Ajout du paramètre Terraform de restauration RDS.
-
-Décision : conserver les ressources persistantes peu
-coûteuses entre les sessions de formation afin de limiter
-les opérations manuelles de réinitialisation.
-
-La restauration effective reste à démontrer.
-L'accès HTTPS sera traité en S2-04.
-
-Preuves : preuves/ET-06-recette-signalo-1.0.0.txt
-Guide : docs/redemarrage-recette.md
