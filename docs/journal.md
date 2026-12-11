@@ -494,3 +494,48 @@ La mise en production reste conditionnee a la validation de la
 charge attendue et a la coordination des operations de restauration.
 
 Preuve : evidence/ET-15-terraform-data.txt.
+
+### 11/12/2026 — S1-06 : IAM et secrets applicatifs
+
+- Separation des roles IAM web et worker avec EKS Pod Identity.
+- Application du principe du moindre privilege.
+- Separation des identites administratives et applicatives.
+- Validation de 54 simulations IAM et 26 controles RBAC.
+- Recette fonctionnelle des autorisations et refus S3.
+- Initialisation de quatre secrets AWS Secrets Manager.
+- Injection administrative manuelle des secrets Kubernetes.
+- Validation des comptes PostgreSQL applicatif et migration.
+- Validation de trois Jobs Kubernetes de connectivite.
+
+#### Incident TLS Redis
+
+Le client redis-cli a rencontre une erreur de verification
+du certificat TLS. Le diagnostic progressif a confirme
+le fonctionnement du DNS et du reseau TCP.
+
+Le remplacement du client de test par Python 3.12 a permis
+de verifier le certificat et le nom du serveur, puis de
+valider l'authentification et les operations Redis.
+
+Aucun assouplissement des controles de securite
+n'a ete necessaire.
+
+#### Maitrise des couts
+
+Les 54 ressources temporaires test et les 33 ressources
+EKS/NAT ont ete detruites apres la recette.
+
+Les 48 ressources du socle reseau et le backend Terraform
+sont conserves. Le plan Terraform final ne presente
+aucune derive.
+
+#### Travaux restant a finaliser
+
+- Utilitaire de synchronisation automatique des secrets.
+- Validation du client redis-py lors du deploiement Signalo.
+- Recette complete de l'environnement de production.
+
+Preuves :
+- preuves/ET-05-iam-s1-06.txt
+- preuves/ET-12-validation-securite-s1-06.txt
+- preuves/ET-13-secrets-s1-06.txt
