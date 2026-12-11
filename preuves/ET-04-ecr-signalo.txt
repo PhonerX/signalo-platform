@@ -1,0 +1,37 @@
+ET-04 - Validation du registre ECR Signalo
+
+Date : 11/12/2026
+Region : eu-west-3
+Repository : signalo
+Visibilite : privee
+Chiffrement : AES256
+Tags : immuables
+Scan a la publication : active
+
+Terraform :
+- 1 ressource ajoutee.
+- 0 ressource modifiee.
+- 0 ressource detruite.
+- 49 ressources partagees.
+- Aucune derive apres application.
+
+Recette du registre :
+- Authentification : PASS.
+- Publication de l'image de recette : PASS.
+- Recuperation du digest : PASS.
+- Comparaison des identifiants locaux : PASS.
+- Tentative de remplacement du tag : REFUSEE.
+- Code retour du remplacement : 1.
+- Conservation du digest initial : PASS.
+
+Digest de l'image de recette :
+sha256:3c5792beef1f49110a1ac525afb3b0033421caa88be7b8fbaeccf70cf7c35058
+
+Limites :
+L'image utilisee pour la recette contient uniquement
+un fichier texte fictif.
+
+Ce digest ne correspond pas a l'application Signalo.
+
+La publication applicative et la validation finale
+de securite restent en attente.
