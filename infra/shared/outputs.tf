@@ -43,3 +43,19 @@ output "eks_workload_identity" {
     arn  = aws_eks_cluster.main[0].arn
   } : null
 }
+
+
+output "ecr_repository_name" {
+  description = "Nom du registre prive Signalo"
+  value       = aws_ecr_repository.signalo.name
+}
+
+output "ecr_repository_url" {
+  description = "URL du registre prive Signalo"
+  value       = aws_ecr_repository.signalo.repository_url
+}
+
+output "ecr_repository_arn" {
+  description = "ARN du registre prive Signalo"
+  value       = aws_ecr_repository.signalo.arn
+}
