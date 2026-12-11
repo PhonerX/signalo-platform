@@ -55,3 +55,6 @@ htmlcov/
 Thumbs.db
 *.swp
 *.tmp
+
+# Exception : certificat CA public officiel AWS RDS
+!/k8s/certificates/rds-global-bundle.pem
