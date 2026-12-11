@@ -539,3 +539,17 @@ Preuves :
 - preuves/ET-05-iam-s1-06.txt
 - preuves/ET-12-validation-securite-s1-06.txt
 - preuves/ET-13-secrets-s1-06.txt
+
+### 11/12/2026 — Confirmation D-11
+
+- Conservation de l'architecture manuelle initiale.
+- Synchronisation administrative a la demande.
+- Aucun operateur de synchronisation supplementaire.
+- Conservation du principe du moindre privilege.
+- 114 tests unitaires de synchronisation reussis.
+- Injection manuelle validee sur AWS et Kubernetes.
+- Validation restante du parcours administratif complet
+  lors du prochain deploiement.
+
+Cette decision limite la complexite operationnelle
+et respecte les objectifs de maitrise des couts.

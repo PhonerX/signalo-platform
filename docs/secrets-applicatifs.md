@@ -166,3 +166,49 @@ prochain deploiement EKS, avant sa destruction.
 
 Aucune infrastructure supplementaire n'est necessaire
 pour les tests unitaires.
+
+## Confirmation de l'architecture D-11
+
+Date : 11/12/2026.
+
+L'architecture initiale est conservee.
+
+La synchronisation des secrets est une operation
+administrative manuelle, realisee a la demande
+par une personne habilitee.
+
+Aucun operateur Kubernetes supplementaire,
+service de synchronisation permanent ou
+declencheur automatique n'est introduit.
+
+### Procedure retenue
+
+1. Selectionner l'environnement test ou prod.
+2. Utiliser l'identite administrative dediee.
+3. Verifier le compte AWS et les sources autorisees.
+4. Verifier les endpoints issus de Terraform.
+5. Verifier le contexte Kubernetes.
+6. Injecter les quatre secrets sans afficher les valeurs.
+7. Utiliser server-side apply.
+8. Verifier la connectivite des composants.
+9. Redemarrer les composants concernes apres rotation.
+
+### Validation
+
+L'injection administrative manuelle a ete validee
+sur l'infrastructure AWS test.
+
+Les trois Jobs de connectivite PostgreSQL et Redis
+ont termine avec succes.
+
+Les modules Python constituent une aide a la
+validation et a la preparation des configurations.
+
+Ils ne constituent pas un utilitaire operationnel
+complet de transfert des secrets.
+
+La lecture effective des quatre sources avec le
+role dedie reste a valider lors du prochain deploiement.
+
+La synchronisation permanente automatisee est
+hors perimetre de l'architecture retenue.
