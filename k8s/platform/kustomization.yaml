@@ -9,3 +9,4 @@ resources:
 - rbac-test.yaml
 - rbac-prod.yaml
 - networkpolicy-pod-identity.yaml
+- networkpolicy-data.yaml
