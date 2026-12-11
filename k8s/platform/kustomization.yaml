@@ -10,3 +10,4 @@ resources:
 - rbac-prod.yaml
 - networkpolicy-pod-identity.yaml
 - networkpolicy-data.yaml
+- networkpolicy-s3.yaml

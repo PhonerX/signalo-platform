@@ -1,0 +1,88 @@
+# Source : plages IP officielles AWS
+# Region : eu-west-3 — Service : S3
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-s3
+  namespace: test
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app.kubernetes.io/component
+      operator: In
+      values:
+      - web
+      - worker
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 1.178.90.0/24
+    - ipBlock:
+        cidr: 3.2.84.0/24
+    - ipBlock:
+        cidr: 3.2.111.0/24
+    - ipBlock:
+        cidr: 3.5.204.0/22
+    - ipBlock:
+        cidr: 3.5.224.0/22
+    - ipBlock:
+        cidr: 13.36.84.48/28
+    - ipBlock:
+        cidr: 13.36.84.64/28
+    - ipBlock:
+        cidr: 16.12.18.0/23
+    - ipBlock:
+        cidr: 16.12.20.0/24
+    - ipBlock:
+        cidr: 52.95.154.0/23
+    - ipBlock:
+        cidr: 52.95.156.0/24
+    ports:
+    - protocol: TCP
+      port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-s3
+  namespace: prod
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app.kubernetes.io/component
+      operator: In
+      values:
+      - web
+      - worker
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 1.178.90.0/24
+    - ipBlock:
+        cidr: 3.2.84.0/24
+    - ipBlock:
+        cidr: 3.2.111.0/24
+    - ipBlock:
+        cidr: 3.5.204.0/22
+    - ipBlock:
+        cidr: 3.5.224.0/22
+    - ipBlock:
+        cidr: 13.36.84.48/28
+    - ipBlock:
+        cidr: 13.36.84.64/28
+    - ipBlock:
+        cidr: 16.12.18.0/23
+    - ipBlock:
+        cidr: 16.12.20.0/24
+    - ipBlock:
+        cidr: 52.95.154.0/23
+    - ipBlock:
+        cidr: 52.95.156.0/24
+    ports:
+    - protocol: TCP
+      port: 443
