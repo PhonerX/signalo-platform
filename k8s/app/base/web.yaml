@@ -48,6 +48,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: signalo-config
+            - configMapRef:
+                name: signalo-storage
           env:
             - name: DATABASE_URL
               valueFrom:

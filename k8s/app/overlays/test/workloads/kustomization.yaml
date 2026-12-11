@@ -5,3 +5,8 @@ namespace: test
 
 resources:
   - ../../../base
+
+images:
+  - name: signalo
+    newName: registry.invalid/signalo
+    digest: sha256:fd47c76cf9fb6f554bfd3729223af513315dff263aede4dee8ff852d2813ff3d
