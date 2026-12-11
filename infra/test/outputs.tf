@@ -92,3 +92,8 @@ output "secret_sync_policy_arn" {
   description = "Reference de la politique de synchronisation des secrets"
   value       = module.data.secret_sync_policy_arn
 }
+
+output "secret_sync_role_arn" {
+  description = "Reference du role administratif de synchronisation"
+  value       = module.data.secret_sync_role_arn
+}

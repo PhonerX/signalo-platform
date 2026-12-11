@@ -92,3 +92,8 @@ output "secret_sync_policy_arn" {
   description = "ARN de la politique de synchronisation des secrets"
   value       = aws_iam_policy.secret_sync.arn
 }
+
+output "secret_sync_role_arn" {
+  description = "ARN du role administratif de synchronisation"
+  value       = try(aws_iam_role.secret_sync[0].arn, null)
+}
