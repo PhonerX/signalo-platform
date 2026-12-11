@@ -147,3 +147,9 @@ variable "secret_sync_principal_arn" {
     error_message = "Une identite IAM utilisateur ou role valide est requise."
   }
 }
+
+variable "rds_snapshot_identifier" {
+  description = "Snapshot RDS facultatif pour restaurer la base de recette"
+  type        = string
+  default     = null
+}

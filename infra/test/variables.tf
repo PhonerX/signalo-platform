@@ -51,3 +51,9 @@ variable "secret_sync_principal_arn" {
   type        = string
   default     = null
 }
+
+variable "rds_snapshot_identifier" {
+  description = "Snapshot RDS facultatif pour restaurer la base de recette"
+  type        = string
+  default     = null
+}

@@ -17,7 +17,8 @@ resource "aws_db_parameter_group" "postgres" {
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier = "signalo-${var.environment}-postgres"
+  identifier          = "signalo-${var.environment}-postgres"
+  snapshot_identifier = var.rds_snapshot_identifier
 
   engine                   = "postgres"
   engine_version           = var.rds_engine_version
@@ -28,8 +29,8 @@ resource "aws_db_instance" "postgres" {
   storage_type      = "gp3"
   storage_encrypted = true
 
-  db_name                     = "signalo"
-  username                    = "signalo_admin"
+  db_name                     = var.rds_snapshot_identifier == null ? "signalo" : null
+  username                    = var.rds_snapshot_identifier == null ? "signalo_admin" : null
   manage_master_user_password = true
 
   port                   = 5432

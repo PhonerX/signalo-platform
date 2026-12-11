@@ -31,6 +31,7 @@ module "data" {
   rds_instance_class        = var.rds_instance_class
   rds_backup_retention_days = var.rds_backup_retention_days
   rds_multi_az              = false
+  rds_snapshot_identifier   = var.rds_snapshot_identifier
 
   redis_node_count               = 1
   redis_snapshot_retention_days  = 0
