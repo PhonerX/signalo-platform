@@ -578,3 +578,31 @@ La recette de securite reste partielle en raison
 des vulnerabilites critiques residuelles.
 
 La mise en production reste bloquee.
+
+## 11 décembre 2026 — S1-08 : recette Signalo 1.0.0
+
+- Déploiement EKS de Signalo 1.0.0 en recette.
+- Migration PostgreSQL réussie en 9 secondes.
+- Permissions PostgreSQL vérifiées.
+- Injection des quatre secrets applicatifs.
+- Sondes web et worker conformes.
+- Création du signalement fictif SIG-DBNV3U.
+- Traitement de la photo et génération de la miniature.
+- Notification Voirie vérifiée en base.
+- Authentification agent et modification du statut réussies.
+- Persistance du signalement et de la miniature démontrée
+  après remplacement des pods.
+- Snapshot RDS manuel chiffré créé.
+- Destruction sélective des ressources temporaires.
+- Conservation vérifiée des secrets et des données S3.
+- Ajout du paramètre Terraform de restauration RDS.
+
+Décision : conserver les ressources persistantes peu
+coûteuses entre les sessions de formation afin de limiter
+les opérations manuelles de réinitialisation.
+
+La restauration effective reste à démontrer.
+L'accès HTTPS sera traité en S2-04.
+
+Preuves : preuves/ET-06-recette-signalo-1.0.0.txt
+Guide : docs/redemarrage-recette.md

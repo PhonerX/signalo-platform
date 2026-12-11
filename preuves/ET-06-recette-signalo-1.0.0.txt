@@ -1,0 +1,122 @@
+PROJET SIGNALO — S1-08
+Recette de la version 1.0.0
+Date : 11 décembre 2026
+Région AWS : eu-west-3
+
+1. INFRASTRUCTURE
+
+Cluster EKS 1.36.
+Deux noeuds Ready.
+Huit pods système Running.
+PostgreSQL 15.20.
+Redis avec authentification et TLS.
+Stockage S3 privé et versionné.
+
+2. MIGRATION
+
+Job : signalo-migrate
+Statut : Complete
+Completions : 1/1
+Durée : 9 secondes
+Version du schéma : 1
+
+Tables :
+- reports
+- notifications
+- schema_version
+
+Neuf contrôles de permissions PostgreSQL conformes.
+
+3. APPLICATION
+
+Version : 1.0.0
+Web : 1/1 Ready
+Worker : 1/1 Ready
+
+GET /health : succès
+GET /ready : succès
+
+Database : ok
+Queue : ok
+Schema : ok
+Storage : ok
+
+4. PARCOURS CITOYEN
+
+Formulaire : HTTP 200
+Création API : HTTP 201
+
+Référence : SIG-DBNV3U
+Catégorie : voirie
+Données entièrement fictives.
+
+Photo originale : 1949 octets
+Miniature : 1828 octets
+Photo status : ready
+
+Page de suivi : HTTP 200
+Récupération miniature : HTTP 200
+
+5. TRAITEMENT ASYNCHRONE
+
+Nombre de traitements réussis : 1
+Longueur de la file Redis après traitement : 0
+
+Notification enregistrée en base :
+- Signalement SIG-DBNV3U
+- Équipe Voirie
+
+Aucun envoi réel d'e-mail supposé.
+
+6. PARCOURS AGENT
+
+Accès sans authentification : HTTP 401
+Accès authentifié : HTTP 200
+Modification du statut : HTTP 302
+
+Statut initial : new
+Statut final : in_progress
+
+7. PERSISTANCE
+
+Remplacement des pods web et worker : réussi.
+Sondes après remplacement : conformes.
+Comparaison JSON avant/après : identique.
+Comparaison miniature avant/après : identique.
+
+SHA256 du signalement JSON :
+a0e2edcce8a7f2d1c72237622f666e45df4525b6339902df6c1d29baaa716431
+
+SHA256 de la miniature :
+8dd091ae21eb7479950f7e56259fef3f07ddf4f65436d5d95ea8048fe878ce27
+
+8. ARRÊT DU LABORATOIRE
+
+Snapshot RDS manuel chiffré disponible.
+Douze ressources Terraform de recette conservées.
+Quatre secrets AWSCURRENT vérifiés.
+Photo et miniature conservées.
+
+Après arrêt :
+- Cluster EKS : absent.
+- Instances EC2 Signalo actives : 0.
+- Volumes EBS Signalo : 0.
+- Passerelles NAT actives : 0.
+- Elastic IP Signalo : 0.
+- Instance PostgreSQL de recette : absente.
+- Instance Redis de recette : absente.
+
+Convergence Terraform du socle partagé :
+No changes.
+
+9. LIMITES
+
+Tests HTTP réalisés par port-forward privé.
+Interface graphique dans un navigateur non testée.
+Accès HTTPS prévu en S2-04.
+Restauration effective du snapshot non encore testée.
+Configuration simplifiée du redémarrage à finaliser.
+Aucune modification du code métier Signalo.
+
+Les résultats portent sur le laboratoire personnel
+et non sur une validation de production.
