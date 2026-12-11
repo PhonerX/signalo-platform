@@ -65,3 +65,49 @@ def prepare_objects(environment, payloads, postgres_host, redis_host):
         )
 
     return objects
+
+
+def synchronize(
+    environment,
+    postgres_host,
+    redis_host,
+    source,
+    target,
+    dry_run=True,
+):
+    """Coordination de la synchronisation administrative."""
+
+    validate_environment(environment)
+    validate_hostname(postgres_host)
+    validate_hostname(redis_host)
+
+    source.validate(environment)
+    target.validate(environment)
+
+    payloads = source.read_payloads(environment)
+
+    objects = prepare_objects(
+        environment,
+        payloads,
+        postgres_host,
+        redis_host,
+    )
+
+    results = []
+
+    for obj in objects:
+
+        target.validate_object(obj)
+
+    for obj in objects:
+
+        if not dry_run:
+            target.apply(obj)
+
+        results.append({
+            "namespace": obj["metadata"]["namespace"],
+            "name": obj["metadata"]["name"],
+            "status": "validated" if dry_run else "applied",
+        })
+
+    return results
