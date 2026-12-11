@@ -81,3 +81,29 @@ Les mises a jour Debian installees depuis les depots
 actifs peuvent varier selon la date de construction.
 
 La reproductibilite binaire exacte n'est pas garantie.
+
+## Publication pedagogique dans ECR
+
+Date : 11/12/2026.
+
+L'image Signalo 1.0.0 a ete publiee dans le
+registre ECR prive avec le tag 1.0.0-training.
+
+La recuperation par digest et la comparaison
+des identifiants Docker ont ete validees.
+
+Le scan ECR rapporte 5 constats hauts et
+2 constats moyens.
+
+Ces resultats ne remplacent pas le scan Trivy.
+
+Les cinq constats critiques Trivy restent ouverts.
+
+Le tag pedagogique distingue cet artefact
+d'une version approuvee pour la production.
+
+Il ne constitue pas un controle technique
+interdisant le deploiement.
+
+Le code source et les dependances d'origine
+restent inchanges.

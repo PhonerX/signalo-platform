@@ -35,3 +35,36 @@ Ce digest ne correspond pas a l'application Signalo.
 
 La publication applicative et la validation finale
 de securite restent en attente.
+
+## Publication applicative
+
+Date : 11/12/2026
+Image : signalo:1.0.0-training
+Architecture : linux/amd64
+Taille ECR : 89331232 octets
+
+Digest ECR :
+sha256:fd47c76cf9fb6f554bfd3729223af513315dff263aede4dee8ff852d2813ff3d
+
+Identifiant Docker :
+sha256:b43418860a3302016604382ebc01cc4f39ee221831e2e7b725c6bbd81bf8be12
+
+- Publication applicative : PASS.
+- Recuperation par digest : PASS.
+- Identite de l'image : PASS.
+- Tests applicatifs : 13/13.
+- Suppression de l'image temporaire : PASS.
+- Nettoyage des identifiants Docker : effectue.
+- Nombre d'images dans ECR : 1.
+
+Scan ECR :
+- Statut : COMPLETE.
+- Critique : aucun constat rapporte.
+- Haute : 5.
+- Moyenne : 2.
+
+Le scan Trivy reste la reference complementaire
+pour les vulnerabilites des dependances Python.
+
+Publication reservee a la recette pedagogique.
+Aucune autorisation de mise en production.

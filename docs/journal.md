@@ -553,3 +553,28 @@ Preuves :
 
 Cette decision limite la complexite operationnelle
 et respecte les objectifs de maitrise des couts.
+
+### 11/12/2026 - S1-07 : Construction et publication ECR
+
+- Construction d'une image commune web, worker et migration.
+- Python 3.12 et dependances figees.
+- Execution non-root.
+- 13 tests applicatifs reussis.
+- Analyse Trivy avant et apres remediation.
+- Reduction des constats de 312 a 254.
+- Conservation de l'application fournie.
+- Registre ECR prive, chiffre et immuable.
+- Creation du registre avec Terraform.
+- Aucune derive Terraform apres application.
+- Immuabilite des tags validee.
+- Publication de Signalo 1.0.0-training.
+- Recuperation par digest et integrite validees.
+- Suppression de l'image temporaire de recette.
+- Scan ECR termine.
+
+La recette technique de publication est validee.
+
+La recette de securite reste partielle en raison
+des vulnerabilites critiques residuelles.
+
+La mise en production reste bloquee.
