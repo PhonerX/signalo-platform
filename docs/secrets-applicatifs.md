@@ -43,8 +43,8 @@ Aucun acces au secret maitre RDS n'est accorde.
 ## Etat de validation
 
 Les politiques IAM et les regles RBAC sont implementees.
-Les associations administratives et les tests fonctionnels
-restent a realiser.
+Les associations administratives test ont ete validees.
+Les tests IAM, RBAC et S3 ont ete realises.
 
 ## Injection des secrets dans Kubernetes
 
@@ -96,8 +96,9 @@ Ils seront integres aux manifests applicatifs.
 ### Etat actuel
 
 Les references Kubernetes sont implementees.
-La synchronisation effective, les associations administratives
-et les tests fonctionnels restent a valider.
+L'injection administrative manuelle a ete validee en test.
+La preparation et la coordination ont ete validees hors ligne.
+La recette de bout en bout de l'utilitaire reste a realiser.
 
 ## Separation des privileges PostgreSQL
 
@@ -122,3 +123,46 @@ du schema ni les versions des migrations.
 
 Les permissions doivent etre validees sur une base
 PostgreSQL temporaire avant utilisation en production.
+
+## Validation de l'orchestration D-11
+
+Date : 11/12/2026.
+
+- Tests unitaires de synchronisation : 114/114.
+- Controles de preparation hors ligne : 8/8.
+- Injection manuelle Kubernetes : 4/4 secrets.
+- Jobs de connectivite : 3/3.
+
+Le coordinateur controle les identites source et cible,
+valide les quatre configurations et prepare les objets
+Kubernetes avant toute modification.
+
+Le mode simulation est active par defaut.
+
+Les tests locaux utilisent exclusivement des donnees
+fictives et des interfaces simulees.
+
+### Precautions operationnelles
+
+- Utiliser uniquement le role administratif de
+  l'environnement selectionne.
+- Utiliser les endpoints issus des sorties Terraform.
+- Verifier le cluster et le namespace avant injection.
+- Conserver la verification TLS des clients.
+- Ne jamais afficher les valeurs sensibles.
+- Utiliser server-side apply.
+- Ne pas effectuer de synchronisation inter-environnements.
+
+### Limites
+
+Les interfaces operationnelles de lecture AWS et
+d'application Kubernetes restent a integrer.
+
+La modification des quatre secrets ne constitue pas
+une transaction atomique.
+
+La recette de bout en bout sera realisee lors du
+prochain deploiement EKS, avant sa destruction.
+
+Aucune infrastructure supplementaire n'est necessaire
+pour les tests unitaires.
