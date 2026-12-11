@@ -1,0 +1,8 @@
+volumes:
+  - name: rds-ca
+    configMap:
+      name: signalo-rds-ca
+      defaultMode: 0444
+      items:
+        - key: rds-global-bundle.pem
+          path: rds-global-bundle.pem

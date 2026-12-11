@@ -1,0 +1,5 @@
+volumeMounts:
+  - name: rds-ca
+    mountPath: /etc/ssl/certs/rds-global-bundle.pem
+    subPath: rds-global-bundle.pem
+    readOnly: true
