@@ -1,0 +1,35 @@
+S1-06 — Recette IAM et RBAC
+Date : 11/12/2026
+
+RESULTATS
+Simulations IAM applicatives : 32/32
+Simulations IAM administratives : 16/16
+Simulations finales isolation secrets : 6/6
+Total simulations IAM : 54/54
+
+Controles RBAC Kubernetes : 26/26
+Authentification administrative IAM : conforme
+Associations EKS Pod Identity : 2/2
+
+Operations S3 autorisees reelles : 5/5
+Operations S3 interdites refusees : 6/6
+Integrite des fichiers : conforme
+Chiffrement S3 AES256 : conforme
+
+Creation de secrets fictifs : 4/4
+Modification de secrets fictifs : 4/4
+Suppression des secrets fictifs : 4/4
+Namespace test sans secret residuel : conforme
+Separation des contextes administratifs : conforme
+
+LIMITES
+Les simulations IAM ne remplacent pas
+les tests fonctionnels reels.
+
+La synchronisation des valeurs applicatives
+depuis AWS Secrets Manager reste a finaliser.
+
+La connexion aux bases avec les secrets
+synchronises reste a valider.
+
+La production de donnees n'a pas ete deployee.
