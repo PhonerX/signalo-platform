@@ -124,3 +124,34 @@ def check_source_metadata(session, environment, account_id):
         results[component] = True
 
     return results
+
+
+class AWSSource:
+    """Interface administrative AWS limitee a un environnement."""
+
+    def __init__(self, session, environment, account_id):
+
+        validate_environment(environment)
+
+        self.session = session
+        self.environment = environment
+        self.account_id = account_id
+
+    def validate(self, environment):
+
+        if environment != self.environment:
+            raise ValueError("Environnement non autorise")
+
+        results = check_source_metadata(
+            self.session,
+            self.environment,
+            self.account_id,
+        )
+
+        if set(results) != set(SECRET_MAPPING):
+            raise RuntimeError("Sources incompletes")
+
+        if not all(results.values()):
+            raise RuntimeError("Validation incomplete")
+
+        return True
