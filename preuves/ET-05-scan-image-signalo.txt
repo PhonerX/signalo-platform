@@ -1,0 +1,116 @@
+# ET-05 - Analyse de securite de l'image Signalo
+
+Date : 11/12/2026
+Outil : Trivy 0.70.0
+Image : signalo:1.0.0
+Architecture : linux/amd64
+
+Comparaison avant et apres remediation :
+
+CRITICAL: 5 -> 5
+HIGH: 92 -> 83
+MEDIUM: 107 -> 79
+LOW: 90 -> 69
+UNKNOWN: 18 -> 18
+
+Total : 312 -> 254
+Reduction : 58 constats
+
+Constats residuels par paquet et severite :
+
+apt | LOW | 1
+bash | LOW | 1
+bsdutils | HIGH | 4
+bsdutils | LOW | 1
+bsdutils | MEDIUM | 1
+coreutils | LOW | 4
+dash | LOW | 2
+diffutils | LOW | 1
+dpkg | MEDIUM | 1
+gcc-14-base | LOW | 1
+gcc-14-base | MEDIUM | 6
+libacl1 | HIGH | 1
+libacl1 | MEDIUM | 1
+libapt-pkg7.0 | LOW | 1
+libattr1 | MEDIUM | 1
+libblkid1 | HIGH | 4
+libblkid1 | LOW | 1
+libblkid1 | MEDIUM | 1
+libbz2-1.0 | MEDIUM | 1
+libc-bin | LOW | 7
+libc-bin | UNKNOWN | 3
+libc6 | LOW | 7
+libc6 | UNKNOWN | 3
+libgcc-s1 | LOW | 1
+libgcc-s1 | MEDIUM | 6
+liblastlog2-2 | HIGH | 4
+liblastlog2-2 | LOW | 1
+liblastlog2-2 | MEDIUM | 1
+liblzma5 | UNKNOWN | 3
+libmount1 | HIGH | 4
+libmount1 | LOW | 1
+libmount1 | MEDIUM | 1
+libncursesw6 | HIGH | 1
+libncursesw6 | LOW | 1
+libpam-modules | LOW | 1
+libpam-modules | MEDIUM | 1
+libpam-modules-bin | LOW | 1
+libpam-modules-bin | MEDIUM | 1
+libpam-runtime | LOW | 1
+libpam-runtime | MEDIUM | 1
+libpam0g | LOW | 1
+libpam0g | MEDIUM | 1
+libseccomp2 | UNKNOWN | 7
+libsmartcols1 | HIGH | 4
+libsmartcols1 | LOW | 1
+libsmartcols1 | MEDIUM | 1
+libsqlite3-0 | HIGH | 3
+libsqlite3-0 | LOW | 3
+libsqlite3-0 | MEDIUM | 9
+libsqlite3-0 | UNKNOWN | 1
+libssl3t64 | LOW | 1
+libssl3t64 | MEDIUM | 1
+libstdc++6 | LOW | 1
+libstdc++6 | MEDIUM | 6
+libsystemd0 | HIGH | 1
+libsystemd0 | LOW | 4
+libsystemd0 | MEDIUM | 1
+libtinfo6 | HIGH | 1
+libtinfo6 | LOW | 1
+libudev1 | HIGH | 1
+libudev1 | LOW | 4
+libudev1 | MEDIUM | 1
+libuuid1 | HIGH | 4
+libuuid1 | LOW | 1
+libuuid1 | MEDIUM | 1
+login | HIGH | 4
+login | LOW | 1
+login | MEDIUM | 1
+login.defs | LOW | 3
+mount | HIGH | 4
+mount | LOW | 1
+mount | MEDIUM | 1
+ncurses-base | HIGH | 1
+ncurses-base | LOW | 1
+ncurses-bin | HIGH | 1
+ncurses-bin | LOW | 1
+openssl | LOW | 1
+openssl | MEDIUM | 1
+openssl-provider-legacy | LOW | 1
+openssl-provider-legacy | MEDIUM | 1
+passwd | LOW | 3
+perl-base | HIGH | 1
+perl-base | LOW | 1
+perl-base | MEDIUM | 3
+perl-base | UNKNOWN | 1
+pillow | CRITICAL | 5
+pillow | HIGH | 36
+pillow | MEDIUM | 19
+pip | LOW | 1
+pip | MEDIUM | 5
+sysvinit-utils | LOW | 1
+tar | LOW | 2
+tar | MEDIUM | 3
+util-linux | HIGH | 4
+util-linux | LOW | 1
+util-linux | MEDIUM | 1

@@ -12,6 +12,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --gid 10001 signalo \
     && useradd --uid 10001 \
        --gid 10001 \
@@ -26,7 +30,7 @@ RUN python -m pip install \
       -r /app/requirements.lock \
     && python -m pip check
 
-COPY --chown=10001:10001 signalo/ /app/signalo/
+COPY signalo/ /app/signalo/
 
 USER 10001:10001
 
