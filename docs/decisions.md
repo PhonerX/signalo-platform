@@ -235,6 +235,47 @@ Le choix architectural CodePipeline et CodeBuild reste inchangé. Aucun abonneme
 
 **Preuve :** `evidence/ET-12-gitleaks.txt`.
 
+### Amendement du 12/12/2026 — CI/CD pédagogique
+
+**Contexte :**
+
+Le dépôt pédagogique GitHub est public et le code applicatif fourni par Studio Ardoise est conservé séparément.
+
+**Décision :**
+
+- Retenir GitHub Actions pour la construction, les tests et les analyses de sécurité du laboratoire.
+- Conserver les archives applicatives originales dans un bucket S3 privé, chiffré et versionné en eu-west-3.
+- Identifier chaque livraison par sa version S3 et son empreinte SHA256.
+- Prévoir une authentification AWS temporaire par OIDC, sans clé d'accès permanente.
+- Réutiliser le Dockerfile, l'image de base référencée par digest et les dépendances verrouillées.
+- Conserver le registre ECR privé et immuable.
+- Maintenir les contrôles bloquants et documenter explicitement les éventuelles exceptions de sécurité.
+
+**Justification :**
+
+Réduire les coûts du laboratoire et simplifier la construction des images sans publier les sources applicatives dans le dépôt GitHub public.
+
+**Conditions et limites :**
+
+Le traitement des sources sur les runners externes reste conditionné aux droits d'utilisation applicables.
+
+Les journaux et artefacts publics ne doivent contenir ni sources applicatives ni informations sensibles.
+
+Le rôle CI ne doit disposer d'aucun accès aux données citoyennes, aux secrets applicatifs ou à EKS.
+
+L'API Kubernetes reste privée.
+
+L'automatisation des déploiements et l'approbation humaine avant production seront traitées en S2-02 et S2-03.
+
+Le choix cible CodePipeline et CodeBuild reste inchangé à ce stade. L'estimation financière du client n'est pas modifiée.
+
+**État de validation :**
+
+Le bucket des sources a été déployé et ses protections ont été vérifiées. L'archive Signalo 1.0.0 a été téléchargée depuis S3 et comparée à l'original.
+
+L'authentification OIDC et le pipeline GitHub Actions restent à mettre en œuvre et à valider.
+
+
 ## D-15 — Configuration retenue, conditions et limites
 
 - Périmètre : RPO <= 1 h (perte de signalements), RTO <= 4 h (retour du service), fenêtre PITR 7 j (ET-09, OBJ-02, EF-09). Protéger également les photos pour rendre la reprise utilisable. Ne pas confondre RPO, RTO, durée de conservation des données et disponibilité mensuelle. Scénarios couverts : panne de pod/nœud/AZ, corruption ou suppression logique récente, restauration de composant. Pas de garantie de reprise après disparition de tout le compte ou de toute la région Paris : aucune réplication régionale indépendante imposée dans le scénario retenu ; si ce risque entre dans le périmètre, revoir la stratégie, la localisation UE et le coût. Aucun déploiement ni mesure réelle.
