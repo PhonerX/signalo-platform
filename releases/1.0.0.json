@@ -1,0 +1,19 @@
+{
+  "application": "signalo",
+  "version": "1.0.0",
+  "source": {
+    "type": "s3",
+    "region": "eu-west-3",
+    "key": "releases/1.0.0/signalo-1.0.0.zip",
+    "version_id": "uxY6h3YCm5KUJPkA8EfHBiUtXHqbdYnV",
+    "sha256": "9e14e5f1166bb5740749ab6f762c46745455893cfabc4b4faa83cf0cbac065ed",
+    "size_bytes": 22381,
+    "root_directory": "signalo-1.0.0"
+  },
+  "build": {
+    "architecture": "linux/amd64",
+    "dockerfile": "container/Dockerfile",
+    "requirements_lock": "container/requirements.lock",
+    "base_image_reference": "container/base-image.txt"
+  }
+}
