@@ -66,3 +66,10 @@ jobs:
           echo "Execution: $GITHUB_RUN_ID"
           echo "Tentative: $GITHUB_RUN_ATTEMPT"
           echo "PASS: Image de validation analysee"
+
+      - name: Publier l'image de validation
+        env:
+          AWS_ECR_REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY }}
+          AWS_PAGER: ""
+        run: |
+          bash scripts/publish-ci-validation.sh
