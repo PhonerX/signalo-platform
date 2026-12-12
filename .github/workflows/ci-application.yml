@@ -56,6 +56,36 @@ jobs:
         run: |
           bash scripts/test-signalo-source.sh             "$RUNNER_TEMP/signalo-source/signalo-$SIGNALO_VERSION"
 
+      - name: Construire l'image Docker
+        run: |
+          BUILD_LOG="$RUNNER_TEMP/signalo-build.log"
+
+          if bash scripts/build-signalo-image.sh \
+            "$RUNNER_TEMP/signalo-source/signalo-$SIGNALO_VERSION" \
+            > "$BUILD_LOG" 2>&1
+          then
+            echo "PASS: Image Docker construite"
+          else
+            echo "FAIL: Construction de l'image Docker"
+            exit 1
+          fi
+
+      - name: Verifier les caracteristiques de l'image
+        run: |
+          IMAGE="signalo:$SIGNALO_VERSION"
+
+          test "$(docker image inspect "$IMAGE" \
+            --format '{{.Architecture}}')" = "amd64"
+
+          test "$(docker image inspect "$IMAGE" \
+            --format '{{.Config.User}}')" = "10001:10001"
+
+          echo "PASS: Architecture amd64"
+          echo "PASS: Utilisateur non root"
+
+          docker image inspect "$IMAGE" \
+            --format 'Image ID: {{.Id}} | Size: {{.Size}}'
+
       - name: Verifier l'acces au registre ECR
         run: |
           aws ecr describe-images \
@@ -70,3 +100,4 @@ jobs:
         if: always()
         run: |
           rm -rf -- "$RUNNER_TEMP/signalo-source"
+          rm -f -- "$RUNNER_TEMP/signalo-build.log"
