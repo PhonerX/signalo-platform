@@ -48,6 +48,14 @@ jobs:
             "$SIGNALO_VERSION" \
             "$RUNNER_TEMP/signalo-source"
 
+      - name: Extraire les sources applicatives
+        run: |
+          unzip -q             "$RUNNER_TEMP/signalo-source/signalo-$SIGNALO_VERSION.zip"             -d "$RUNNER_TEMP/signalo-source"
+
+      - name: Executer les tests unitaires
+        run: |
+          bash scripts/test-signalo-source.sh             "$RUNNER_TEMP/signalo-source/signalo-$SIGNALO_VERSION"
+
       - name: Verifier l'acces au registre ECR
         run: |
           aws ecr describe-images \
