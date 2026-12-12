@@ -30,7 +30,7 @@ resource "aws_iam_role" "github_ci" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:PhonerX/signalo-platform:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub" = "repo:PhonerX@75204912/signalo-platform@1486064699:ref:refs/heads/main"
         }
       }
     }]
