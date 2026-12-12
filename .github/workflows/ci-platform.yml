@@ -1,0 +1,59 @@
+name: CI - Validation plateforme
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validation:
+    name: Validation du depot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verifier les fichiers de livraison
+        run: |
+          python3 -m json.tool releases/1.0.0.json > /dev/null
+          test -f container/Dockerfile
+          test -f container/requirements.lock
+          test -f container/base-image.txt
+          test -f scripts/build-signalo-image.sh
+
+      - name: Verifier le digest Python
+        run: |
+          grep -Ex 'python@sha256:[a-f0-9]{64}' \
+            container/base-image.txt
+
+      - name: Verifier la syntaxe Bash
+        run: |
+          bash -n scripts/build-signalo-image.sh
+          bash -n scripts/render-signalo-test.sh
+
+      - name: Verifier les espaces et conflits Git
+        run: |
+          git diff-tree --check HEAD
+
+      - name: Analyser les secrets avec Gitleaks
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            zricethezav/gitleaks:v8.24.3 \
+            git /repo --redact
