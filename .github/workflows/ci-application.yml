@@ -86,6 +86,11 @@ jobs:
           docker image inspect "$IMAGE" \
             --format 'Image ID: {{.Id}} | Size: {{.Size}}'
 
+      - name: Analyser les vulnerabilites de l'image
+        run: |
+          bash scripts/scan-signalo-image.sh \
+            "signalo:$SIGNALO_VERSION"
+
       - name: Verifier l'acces au registre ECR
         run: |
           aws ecr describe-images \
