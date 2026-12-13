@@ -717,6 +717,101 @@ OIDC, IAM, moindre privilège, Terraform,
 analyse de vulnérabilités, intégrité des images
 et diagnostic des erreurs de publication.
 
+## 13/12/2026 — S2-01 : finalisation de la chaîne CI
+
+**Objectif :**
+
+Automatiser la construction, les tests, les contrôles
+de sécurité et la publication conditionnelle
+des images applicatives Signalo.
+
+**Ce qui a été réalisé :**
+
+- Récupération des archives originales depuis S3 privé.
+- Vérification de l'intégrité des sources.
+- Identification des livraisons par un descripteur JSON.
+- Authentification AWS temporaire par OIDC.
+- Automatisation des tests unitaires applicatifs.
+- Construction Docker avec une image de base figée.
+- Vérification de l'architecture et de l'utilisateur non root.
+- Intégration des analyses Gitleaks et Trivy.
+- Création du script de publication applicative.
+- Intégration de la publication conditionnelle dans la CI.
+- Génération des références d'image par digest.
+- Création de quinze tests automatisés de publication.
+- Intégration des tests au workflow de validation plateforme.
+
+**Décisions et raisons :**
+
+La publication applicative est conditionnée au succès
+des tests et des contrôles de sécurité.
+
+Les commandes AWS et Docker sont simulées dans
+les tests fonctionnels afin de valider le script
+sans publier une image applicative vulnérable.
+
+Les images publiées sont identifiées par leur version,
+leur commit, leur identifiant d'exécution et leur tentative.
+
+La promotion entre les environnements devra utiliser
+une référence d'image immuable par digest.
+
+**Difficultés rencontrées :**
+
+Les vulnérabilités résiduelles de Signalo 1.0.0
+empêchent la validation positive réelle de sa publication.
+
+La validation est donc séparée en trois parties :
+publication technique réelle, test négatif réel
+et tests fonctionnels simulés.
+
+**Résultat :**
+
+- Publication technique ECR réussie.
+- Blocage réel de la publication applicative.
+- Nettoyage des sources temporaires après échec.
+- Quinze tests fonctionnels réussis localement.
+- Quinze tests intégrés à la validation automatique.
+- Workflow plateforme réussi : dix étapes sur dix.
+- Aucun assouplissement de la politique de sécurité.
+
+**Limites de la validation :**
+
+La publication positive d'une livraison applicative
+réelle reste conditionnée à une version conforme
+aux critères de sécurité.
+
+L'identité binaire de deux constructions indépendantes
+n'a pas été démontrée.
+
+Les tests simulés ne remplacent pas une publication
+applicative réelle dans ECR.
+
+Les déploiements automatisés en recette et production
+restent à mettre en œuvre.
+
+**Preuves :**
+
+- `.github/workflows/ci-application.yml`
+- `.github/workflows/ci-platform.yml`
+- `.github/workflows/ci-validation.yml`
+- `scripts/publish-signalo-image.sh`
+- `scripts/tests/test_publish_signalo_image.py`
+- `releases/1.0.0.json`
+- `evidence/S2-01-validation-ci.txt`
+- `evidence/S2-01-validation-publication-ecr.txt`
+- `docs/analyse-risques-image-1.0.0.md`
+- Exécution négative : `49132923261`.
+- Validation plateforme : `49133525023`.
+
+**Compétences mises en pratique :**
+
+Automatisation CI/CD, GitHub Actions, Docker,
+Amazon ECR, Amazon S3, IAM, OIDC, Python,
+tests unitaires, simulation de commandes,
+analyse de vulnérabilités, gestion des erreurs
+et traçabilité des livraisons.
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet

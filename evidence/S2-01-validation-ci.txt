@@ -1,0 +1,193 @@
+VALIDATION DE LA CHAINE CI — S2-01
+=================================
+
+Date : 13/12/2026
+Sprint : 2
+Tache : S2-01
+Issue GitHub : #9
+
+Exigences : ET-04, ET-07, ET-13
+Objectif : OBJ-03
+Decision : D-14
+
+1. CONFIGURATION DE LA CI
+-------------------------
+
+Plateforme pedagogique : GitHub Actions
+Region AWS : eu-west-3
+
+Workflows :
+.github/workflows/ci-platform.yml
+.github/workflows/ci-oidc.yml
+.github/workflows/ci-application.yml
+.github/workflows/ci-validation.yml
+
+Sources applicatives :
+Archives originales conservees dans S3 prive,
+chiffre et versionne.
+
+Descripteur de livraison :
+releases/1.0.0.json
+
+Authentification AWS :
+OIDC et identifiants temporaires.
+
+Registre :
+Amazon ECR prive et immuable.
+
+2. VALIDATION TECHNIQUE REELLE
+-----------------------------
+
+Execution GitHub Actions : 48977308004
+Tentative : 2
+Conclusion : success
+
+PASS : Authentification OIDC
+PASS : Analyse de vulnerabilites
+PASS : Publication de l'image technique
+PASS : Verification du digest distant
+PASS : Immuabilite des tags
+PASS : Conservation de l'image initiale
+
+Preuve detaillee :
+evidence/S2-01-validation-publication-ecr.txt
+
+https://github.com/PhonerX/signalo-platform/actions/runs/48977308004
+
+3. VALIDATION NEGATIVE REELLE
+-----------------------------
+
+Application : Signalo 1.0.0
+
+Commit :
+721c7bc30d101949331d053401859dc36cf88c98
+
+Execution GitHub Actions : 49132923261
+Tentative : 1
+Conclusion : failure
+
+Recuperation du depot : success
+Authentification AWS OIDC : success
+Verification des sources : success
+Extraction des sources : success
+Tests unitaires : success
+Construction Docker : success
+Verification de l'image : success
+Analyse des vulnerabilites : failure
+Publication ECR : skipped
+Tracabilite de la livraison : skipped
+Nettoyage des sources : success
+
+Resultat du test negatif : PASS
+
+L'echec de l'etape de securite bloque effectivement
+la publication et l'enregistrement de la livraison.
+
+Les nombres exacts de vulnerabilites de cette
+execution n'ont pas ete verifies dans les journaux
+Trivy lors de cette validation.
+
+Analyse de reference du 12/12/2026 :
+docs/analyse-risques-image-1.0.0.md
+
+https://github.com/PhonerX/signalo-platform/actions/runs/49132923261
+
+4. VALIDATION FONCTIONNELLE SIMULEE
+----------------------------------
+
+Script :
+scripts/publish-signalo-image.sh
+
+Tests :
+scripts/tests/test_publish_signalo_image.py
+
+T01 Publication valide : PASS
+T02 Tag unique : PASS
+T03 Tracabilite : PASS
+T04 Nouvelle tentative : PASS
+T05 Version absente : PASS
+T06 Version invalide : PASS
+T07 Commit invalide : PASS
+T08 Region incorrecte : PASS
+T09 Registre incorrect : PASS
+T10 Descripteur absent : PASS
+T11 Architecture incorrecte : PASS
+T12 Utilisateur root : PASS
+T13 Echec authentification : PASS
+T14 Echec publication : PASS
+T15 Digest invalide : PASS
+
+Execution locale :
+Ran 15 tests in 0.578s
+OK
+
+Les commandes AWS et Docker sont simulees.
+Aucune publication reelle n'est effectuee.
+
+5. VALIDATION AUTOMATIQUE DANS LA CI
+-----------------------------------
+
+Commit :
+e2d4c9991e916cf2ee9219f2e028f73ad920ab71
+
+Execution GitHub Actions : 49133525023
+Conclusion : success
+Etapes validees : 10/10
+
+PASS : Verification des fichiers de livraison
+PASS : Verification du digest Python
+PASS : Syntaxe Bash
+PASS : Tests de publication applicative
+PASS : Controles Git
+PASS : Analyse Gitleaks
+
+Les 15 tests sont executes automatiquement
+lors des push et pull requests concernant main.
+
+https://github.com/PhonerX/signalo-platform/actions/runs/49133525023
+
+6. TRACABILITE DES LIVRAISONS
+-----------------------------
+
+Format du tag :
+version-commit12-execution-tentative
+
+Sorties de publication :
+version
+tag
+digest
+image_reference
+
+La reference par digest doit etre utilisee
+pour promouvoir la meme image entre la recette
+et la production.
+
+7. LIMITES DE LA VALIDATION
+---------------------------
+
+La publication reelle d'une image technique
+a ete validee dans ECR.
+
+La publication applicative a ete testee
+fonctionnellement avec des commandes simulees.
+
+Le parcours positif complet d'une livraison
+Signalo reste a demontrer sur une version
+respectant les criteres de securite.
+
+Aucune derogation de securite n'a ete introduite.
+Aucune mise en production n'a ete autorisee.
+
+La reproductibilite de la construction repose
+sur les sources identifiees, le Dockerfile,
+les dependances verrouillees et l'image de base
+figee par digest.
+
+L'identite binaire de deux constructions
+independantes n'a pas ete demontree.
+
+Le choix architectural cible CodePipeline
+et CodeBuild reste inchangé.
+
+Les deploiements automatises et l'approbation
+humaine restent a traiter en S2-02 et S2-03.

@@ -276,6 +276,65 @@ Le bucket des sources a été déployé et ses protections ont été vérifiées
 L'authentification OIDC et le pipeline GitHub Actions restent à mettre en œuvre et à valider.
 
 
+### Suivi du 13/12/2026 — Validation de la chaîne CI pédagogique
+
+**État de réalisation :**
+
+- Stockage privé et versionné des sources : validé.
+- Vérification de l'intégrité des archives : validée.
+- Authentification AWS temporaire par OIDC : validée.
+- Construction Docker et tests applicatifs : validés.
+- Analyse Gitleaks : intégrée et validée.
+- Analyse Trivy bloquante : intégrée et validée.
+- Publication technique dans ECR : validée.
+- Publication applicative conditionnelle : implémentée.
+- Traçabilité des livraisons : validée par simulation.
+- Quinze tests fonctionnels de publication : validés.
+
+**Sécurité :**
+
+Le rôle IAM de la CI conserve un périmètre limité
+aux archives de livraison et au registre Signalo.
+
+La permission ecr:BatchGetImage a été ajoutée
+avec Terraform après diagnostic d'une erreur HTTP 403.
+
+Aucun accès direct à EKS, aux secrets applicatifs
+ou aux données citoyennes n'est accordé au rôle CI.
+
+Le contrôle bloquant des vulnérabilités HIGH et CRITICAL
+est maintenu sans dérogation.
+
+**Traçabilité :**
+
+Chaque publication applicative utilise un tag unique
+associant version, commit, exécution et tentative.
+
+La référence par digest constitue l'identifiant
+de l'image à promouvoir entre les environnements.
+
+**Limites :**
+
+La publication technique réelle et les tests simulés
+ne démontrent pas encore la publication positive
+d'une livraison Signalo conforme.
+
+Le test négatif réel confirme que l'échec du contrôle
+de sécurité empêche la publication applicative.
+
+Les déploiements automatisés et l'approbation humaine
+restent à traiter en S2-02 et S2-03.
+
+Le choix architectural cible CodePipeline et CodeBuild
+reste inchangé. L'estimation financière du client
+n'est pas modifiée.
+
+**Preuves :**
+
+- `evidence/S2-01-validation-ci.txt`
+- `evidence/S2-01-validation-publication-ecr.txt`
+- `docs/analyse-risques-image-1.0.0.md`
+
 ## D-15 — Configuration retenue, conditions et limites
 
 - Périmètre : RPO <= 1 h (perte de signalements), RTO <= 4 h (retour du service), fenêtre PITR 7 j (ET-09, OBJ-02, EF-09). Protéger également les photos pour rendre la reprise utilisable. Ne pas confondre RPO, RTO, durée de conservation des données et disponibilité mensuelle. Scénarios couverts : panne de pod/nœud/AZ, corruption ou suppression logique récente, restauration de composant. Pas de garantie de reprise après disparition de tout le compte ou de toute la région Paris : aucune réplication régionale indépendante imposée dans le scénario retenu ; si ce risque entre dans le périmètre, revoir la stratégie, la localisation UE et le coût. Aucun déploiement ni mesure réelle.
