@@ -32,7 +32,15 @@ jobs:
       - name: Recuperer le depot
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Analyser les secrets avec Gitleaks
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            zricethezav/gitleaks:v8.24.3 \
+            git /repo --redact
 
       - name: Authentification AWS par OIDC
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -97,6 +105,55 @@ jobs:
         run: |
           bash scripts/publish-signalo-image.sh
 
+      - name: Generer le descripteur de livraison
+        if: ${{ success() }}
+        env:
+          RELEASE_VERSION: ${{ steps.publication.outputs.version }}
+          RELEASE_TAG: ${{ steps.publication.outputs.tag }}
+          RELEASE_DIGEST: ${{ steps.publication.outputs.digest }}
+        run: |
+          umask 077
+
+          python3 scripts/create-validated-delivery.py \
+            --version "$RELEASE_VERSION" \
+            --commit "$GITHUB_SHA" \
+            --execution "$GITHUB_RUN_ID" \
+            --attempt "$GITHUB_RUN_ATTEMPT" \
+            --tag "$RELEASE_TAG" \
+            --digest "$RELEASE_DIGEST" \
+            --output "$RUNNER_TEMP/signalo-delivery.json"
+
+          python3 -m json.tool \
+            "$RUNNER_TEMP/signalo-delivery.json" > /dev/null
+
+          echo "PASS: Descripteur JSON conforme"
+
+      - name: Stocker le descripteur de livraison dans S3
+        if: ${{ success() }}
+        env:
+          RELEASE_VERSION: ${{ steps.publication.outputs.version }}
+        run: |
+          ACCOUNT_ID="$(aws sts get-caller-identity \
+            --query Account --output text)"
+
+          [[ "$ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+
+          KEY="validated-deliveries/$RELEASE_VERSION/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"
+
+          aws s3api put-object \
+            --region "$AWS_REGION" \
+            --bucket "$AWS_CI_SOURCE_BUCKET" \
+            --expected-bucket-owner "$ACCOUNT_ID" \
+            --key "$KEY" \
+            --body "$RUNNER_TEMP/signalo-delivery.json" \
+            --content-type application/json \
+            --server-side-encryption AES256 \
+            --if-none-match "*" \
+            > /dev/null
+
+          echo "PASS: Descripteur de livraison conserve dans S3"
+          echo "PASS: Ecriture conditionnelle reussie"
+
       - name: Enregistrer la tracabilite de la livraison
         if: ${{ success() }}
         env:
@@ -123,3 +180,4 @@ jobs:
         run: |
           rm -rf -- "$RUNNER_TEMP/signalo-source"
           rm -f -- "$RUNNER_TEMP/signalo-build.log"
+          rm -f -- "$RUNNER_TEMP/signalo-delivery.json"

@@ -61,6 +61,10 @@ jobs:
           kubectl version --client
           bash scripts/tests/test-render-signalo-test.sh
 
+      - name: Tester la verification des livraisons
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/tests/test_verify_signalo_delivery.py
+
       - name: Verifier les espaces et conflits Git
         run: |
           git diff-tree --check HEAD

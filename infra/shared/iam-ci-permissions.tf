@@ -17,6 +17,22 @@ resource "aws_iam_role_policy" "github_ci" {
         Resource = "${aws_s3_bucket.ci_sources.arn}/releases/*"
       },
       {
+        Sid    = "WriteValidatedDeliveries"
+        Effect = "Allow"
+
+        Action = [
+          "s3:PutObject"
+        ]
+
+        Resource = "${aws_s3_bucket.ci_sources.arn}/validated-deliveries/*/*.json"
+
+        Condition = {
+          StringEquals = {
+            "s3:if-none-match" = "*"
+          }
+        }
+      },
+      {
         Sid      = "AuthenticateECR"
         Effect   = "Allow"
         Action   = "ecr:GetAuthorizationToken"
