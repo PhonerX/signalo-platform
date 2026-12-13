@@ -243,7 +243,7 @@ Le dépôt pédagogique GitHub est public et le code applicatif fourni par Studi
 
 **Décision :**
 
-- Retenir GitHub Actions pour la construction, les tests et les analyses de sécurité du laboratoire.
+- Retenir GitHub Actions pour la construction, les tests et les analyses de sécurité de l'environnement training.
 - Conserver les archives applicatives originales dans un bucket S3 privé, chiffré et versionné en eu-west-3.
 - Identifier chaque livraison par sa version S3 et son empreinte SHA256.
 - Prévoir une authentification AWS temporaire par OIDC, sans clé d'accès permanente.
@@ -253,7 +253,7 @@ Le dépôt pédagogique GitHub est public et le code applicatif fourni par Studi
 
 **Justification :**
 
-Réduire les coûts du laboratoire et simplifier la construction des images sans publier les sources applicatives dans le dépôt GitHub public.
+Réduire les coûts de l'environnement training et simplifier la construction des images sans publier les sources applicatives dans le dépôt GitHub public.
 
 **Conditions et limites :**
 

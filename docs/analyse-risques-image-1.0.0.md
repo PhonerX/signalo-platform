@@ -70,7 +70,7 @@ les critères de sécurité ne sont pas satisfaits ou
 qu'une dérogation autorisée n'est pas formalisée.
 
 Une éventuelle dérogation pédagogique doit être
-limitée au laboratoire et ne constitue pas une
+limitée à l'environnement training et ne constitue pas une
 autorisation de mise en production.
 
 ## Preuves

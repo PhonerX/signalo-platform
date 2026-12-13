@@ -11,3 +11,4 @@ resources:
 - networkpolicy-pod-identity.yaml
 - networkpolicy-data.yaml
 - networkpolicy-s3.yaml
+- acceptance-test.yaml

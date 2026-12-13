@@ -77,7 +77,10 @@ resource "aws_s3_bucket_policy" "ci_sources" {
         Principal = "*"
         Action    = "s3:PutObject"
 
-        Resource = "${aws_s3_bucket.ci_sources.arn}/validated-deliveries/*"
+        Resource = [
+          "${aws_s3_bucket.ci_sources.arn}/validated-deliveries/*",
+          "${aws_s3_bucket.ci_sources.arn}/training-deliveries/*"
+        ]
 
         Condition = {
           StringNotEquals = {

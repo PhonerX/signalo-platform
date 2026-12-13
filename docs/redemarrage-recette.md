@@ -83,10 +83,10 @@ Ne pas publier de valeurs de secrets dans Git.
 Vérifier chaque plan avant application.
 
 Le contrôle de rétention personnalisé est indisponible
-pendant l'arrêt du laboratoire. Le cycle de vie S3 reste
+pendant l'arrêt de l'environnement training. Le cycle de vie S3 reste
 configuré.
 
-Cette procédure concerne uniquement le laboratoire
+Cette procédure concerne uniquement l'environnement training
 personnel et non l'exploitation normale du client.
 
 ## État de validation

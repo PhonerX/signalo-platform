@@ -42,28 +42,16 @@ jobs:
           grep -Ex 'python@sha256:[a-f0-9]{64}' \
             container/base-image.txt
 
-      - name: Verifier la syntaxe Bash
+      - name: Verifier les dependances de test
         run: |
-          bash -n scripts/build-signalo-image.sh
-          bash -n scripts/render-signalo-test.sh
-          bash -n scripts/tests/test-render-signalo-test.sh
-          bash -n scripts/scan-signalo-image.sh
-          bash -n scripts/publish-ci-validation.sh
-          bash -n scripts/publish-signalo-image.sh
-
-      - name: Tester la publication applicative
-        run: |
-          python3 scripts/tests/test_publish_signalo_image.py
-
-      - name: Tester le rendu des manifests Kubernetes
-        run: |
+          command -v python3
           command -v kubectl
           kubectl version --client
-          bash scripts/tests/test-render-signalo-test.sh
+          python3 -c 'import yaml'
 
-      - name: Tester la verification des livraisons
+      - name: Executer les tests de non-regression
         run: |
-          PYTHONDONTWRITEBYTECODE=1 python3 scripts/tests/test_verify_signalo_delivery.py
+          bash scripts/tests/run-regression.sh
 
       - name: Verifier les espaces et conflits Git
         run: |

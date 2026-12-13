@@ -159,7 +159,7 @@ def verify_run(run, record):
         )
 
 
-def verify_jobs(payload, record):
+def verify_jobs(payload, record, mode="standard"):
 
     jobs = payload.get("jobs", [])
 
@@ -206,6 +206,71 @@ def verify_jobs(payload, record):
         "Enregistrer la tracabilite de la livraison",
         "Nettoyer les sources temporaires"
     ]
+
+    require(
+        mode in ("standard", "training"),
+        "Mode de livraison invalide"
+    )
+
+    standard_steps = [
+        "Generer le descripteur de livraison",
+        "Stocker le descripteur de livraison dans S3"
+    ]
+
+    training_steps = [
+        "Generer le descripteur training",
+        "Stocker le descripteur training dans S3"
+    ]
+
+    available_names = [
+        step.get("name")
+        for step in job.get("steps", [])
+    ]
+
+    if mode == "training":
+
+        required_steps = [
+            name for name in required_steps
+            if name not in standard_steps
+        ]
+
+        index = required_steps.index(
+            "Enregistrer la tracabilite de la livraison"
+        )
+
+        required_steps[index:index] = training_steps
+
+        skipped_steps = standard_steps
+
+    else:
+
+        # Compatibilite avec les executions CI anterieures.
+
+        if any(
+            name in available_names
+            for name in training_steps
+        ):
+            skipped_steps = training_steps
+        else:
+            skipped_steps = []
+
+    for name in skipped_steps:
+
+        matches = [
+            step for step in job.get("steps", [])
+            if step.get("name") == name
+        ]
+
+        require(
+            len(matches) == 1,
+            f"Etape CI absente ou ambigue : {name}"
+        )
+
+        require(
+            matches[0].get("status") == "completed"
+            and matches[0].get("conclusion") == "skipped",
+            f"Etape incompatible avec le mode : {name}"
+        )
 
     positions = []
 

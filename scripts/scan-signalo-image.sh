@@ -12,9 +12,17 @@ WORKDIR="$(mktemp -d)"
 
 trap 'rm -rf -- "$WORKDIR"' EXIT
 
-docker image inspect "$IMAGE" > /dev/null
+if ! docker image inspect "$IMAGE" > /dev/null
+then
+  echo "FAIL: Inspection de l'image Docker"
+  exit 1
+fi
 
-docker save "$IMAGE" -o "$WORKDIR/image.tar"
+if ! docker save "$IMAGE" -o "$WORKDIR/image.tar"
+then
+  echo "FAIL: Export de l'image Docker"
+  exit 1
+fi
 
 echo "PASS: Image exportee pour analyse"
 
@@ -35,35 +43,4 @@ else
   exit 1
 fi
 
-python3 - "$WORKDIR/report.json" <<'PY'
-import json
-import sys
-from collections import Counter
-
-with open(sys.argv[1]) as f:
-    report = json.load(f)
-
-results = report.get("Results")
-
-if not isinstance(results, list) or not results:
-    raise SystemExit("FAIL: Rapport Trivy invalide")
-
-counts = Counter()
-
-for result in results:
-    for vulnerability in result.get("Vulnerabilities") or []:
-        counts[vulnerability["Severity"]] += 1
-
-print("=== Resultats de l'analyse ===")
-
-for severity in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"):
-    print(f"{severity}: {counts[severity]}")
-
-print(f"TOTAL: {sum(counts.values())}")
-
-if counts["CRITICAL"] or counts["HIGH"]:
-    print("FAIL: Vulnerabilites HIGH ou CRITICAL non acceptees")
-    sys.exit(1)
-
-print("PASS: Politique de securite respectee")
-PY
+python3 "$ROOT/scripts/check-trivy-report.py" "$WORKDIR/report.json"

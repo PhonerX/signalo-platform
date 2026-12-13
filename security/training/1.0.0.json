@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "application": "signalo",
+  "version": "1.0.0",
+  "mode": "training",
+  "region": "eu-west-3",
+  "ecr_repository": "signalo",
+  "tag": "1.0.0-training",
+  "digest": "sha256:fd47c76cf9fb6f554bfd3729223af513315dff263aede4dee8ff852d2813ff3d",
+  "cluster": "signalo-eks",
+  "namespace": "test",
+  "security_status": "non_conforme",
+  "production_eligible": false,
+  "justification": "Validation technique du pipeline dans l'environnement training, sans donnees reelles ni autorisation de mise en production."
+}

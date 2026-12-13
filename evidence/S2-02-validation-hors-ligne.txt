@@ -1,0 +1,40 @@
+S2-02 - Validation hors ligne du pipeline CI/CD Signalo
+Date UTC : 2026-12-13T19:39:24Z
+Version applicative : 1.0.0
+Environnement d'execution : AWS CloudShell
+Commit de reference : 92da7d7a32cece196ac16a0e16b0bfb555471f56
+
+Architecture CI :
+- Un workflow applicatif.
+- Un role IAM CI avec authentification OIDC.
+- Deux modes de livraison : standard et training.
+- Un registre ECR partage avec tags immuables.
+- Descripteurs S3 distincts et ecritures conditionnelles.
+
+Resultats des suites :
+
+Ran 26 tests in 1.009s
+SUCCESS: 14/14 tests de rendu reussis
+Ran 26 tests in 0.003s
+SUCCESS: 8/8 tests de migration reussis
+SUCCESS: 10/10 tests de deploiement reussis
+Ran 15 tests in 0.002s
+SUCCESS: 13/13 tests execution recette reussis
+SUCCESS: 24/24 tests integration CD reussis
+SUCCESS: 2/2 tests expiration reussis
+Ran 15 tests in 0.407s
+SUCCESS: 15/15 tests politique CI reussis
+SUCCESS: 9/9 tests generation training reussis
+Ran 16 tests in 0.003s
+SUCCESS: 13 suites de non-regression validees
+SUCCESS: 193 scenarios de reference couverts
+
+Conclusion : 193/193 scenarios valides.
+
+Limites :
+- Tests unitaires et simulations hors ligne.
+- Validation CI GitHub Actions reelle a effectuer.
+- Validation CD CodeBuild et EKS a effectuer.
+- Recette fonctionnelle automatisee reelle a effectuer.
+- Mode training reserve a la demonstration pedagogique.
+- Aucune autorisation de promotion en production.

@@ -4,6 +4,45 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
+# Mode de publication.
+
+MODE="${1:-standard}"
+
+case "$MODE" in
+
+    standard)
+
+        test "$#" -le 1
+
+        ;;
+
+    training)
+
+        test "$#" -eq 2
+
+        if [[ "$2" != "--accept-training-exception" ]]; then
+
+            echo "FAIL: Derogation training obligatoire"
+
+            exit 1
+
+        fi
+
+        echo "WARNING: Publication reservee au training"
+        echo "WARNING: Promotion en production interdite"
+
+        ;;
+
+    *)
+
+        echo "FAIL: Mode de publication inconnu"
+
+        exit 1
+
+        ;;
+
+esac
+
 # Vérification des paramètres obligatoires
 
 : "${SIGNALO_VERSION:?Version Signalo obligatoire}"
@@ -66,7 +105,23 @@ ACCOUNT_ID="$(aws sts get-caller-identity \
 
 REGISTRY="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
 
-TAG="${SIGNALO_VERSION}-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+case "$MODE" in
+
+    standard)
+
+        TAG="${SIGNALO_VERSION}-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+        ;;
+
+    training)
+
+        TAG="${SIGNALO_VERSION}-training-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+        ;;
+
+esac
+
+test "${#TAG}" -le 128
 
 TARGET="$REGISTRY/$AWS_ECR_REPOSITORY:$TAG"
 
@@ -133,6 +188,7 @@ echo "PASS: Digest distant valide"
 
 echo "=== Tracabilite de la livraison ==="
 echo "Application: Signalo"
+echo "Mode: $MODE"
 echo "Version: $SIGNALO_VERSION"
 echo "Tag: $TAG"
 echo "Digest: $DIGEST"

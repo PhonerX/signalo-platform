@@ -2,6 +2,20 @@ name: CI - Application Signalo
 
 on:
   workflow_dispatch:
+    inputs:
+      delivery_mode:
+        description: Mode de livraison
+        required: true
+        default: standard
+        type: choice
+        options:
+          - standard
+          - training
+      accept_training_exception:
+        description: Accepter la derogation pedagogique training
+        required: true
+        default: false
+        type: boolean
 
 permissions: {}
 
@@ -24,6 +38,8 @@ jobs:
 
     env:
       SIGNALO_VERSION: "1.0.0"
+      DELIVERY_MODE: ${{ inputs.delivery_mode }}
+      ACCEPT_TRAINING_EXCEPTION: ${{ inputs.accept_training_exception }}
       AWS_CI_SOURCE_BUCKET: ${{ vars.AWS_CI_SOURCE_BUCKET }}
       AWS_ECR_REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY }}
       AWS_PAGER: ""
@@ -37,6 +53,11 @@ jobs:
 
       - name: Analyser les secrets avec Gitleaks
         run: |
+          bash scripts/check-ci-policy.sh \
+            "$DELIVERY_MODE" \
+            "$ACCEPT_TRAINING_EXCEPTION" \
+            0
+
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             zricethezav/gitleaks:v8.24.3 \
@@ -96,17 +117,39 @@ jobs:
 
       - name: Analyser les vulnerabilites de l'image
         run: |
+          SCAN_STATUS=0
+
           bash scripts/scan-signalo-image.sh \
-            "signalo:$SIGNALO_VERSION"
+            "signalo:$SIGNALO_VERSION" \
+            || SCAN_STATUS="$?"
+
+          bash scripts/check-ci-policy.sh \
+            "$DELIVERY_MODE" \
+            "$ACCEPT_TRAINING_EXCEPTION" \
+            "$SCAN_STATUS"
+
+          echo "SCAN_STATUS=$SCAN_STATUS" >> "$GITHUB_ENV"
 
       - name: Publier l'image applicative dans ECR
         id: publication
         if: ${{ success() }}
         run: |
-          bash scripts/publish-signalo-image.sh
+          case "$DELIVERY_MODE" in
+            standard)
+              bash scripts/publish-signalo-image.sh
+              ;;
+            training)
+              bash scripts/publish-signalo-image.sh \
+                training \
+                --accept-training-exception
+              ;;
+            *)
+              exit 1
+              ;;
+          esac
 
       - name: Generer le descripteur de livraison
-        if: ${{ success() }}
+        if: ${{ success() && inputs.delivery_mode == 'standard' }}
         env:
           RELEASE_VERSION: ${{ steps.publication.outputs.version }}
           RELEASE_TAG: ${{ steps.publication.outputs.tag }}
@@ -129,7 +172,7 @@ jobs:
           echo "PASS: Descripteur JSON conforme"
 
       - name: Stocker le descripteur de livraison dans S3
-        if: ${{ success() }}
+        if: ${{ success() && inputs.delivery_mode == 'standard' }}
         env:
           RELEASE_VERSION: ${{ steps.publication.outputs.version }}
         run: |
@@ -154,6 +197,52 @@ jobs:
           echo "PASS: Descripteur de livraison conserve dans S3"
           echo "PASS: Ecriture conditionnelle reussie"
 
+      - name: Generer le descripteur training
+        if: ${{ success() && inputs.delivery_mode == 'training' }}
+        env:
+          RELEASE_VERSION: ${{ steps.publication.outputs.version }}
+          RELEASE_TAG: ${{ steps.publication.outputs.tag }}
+          RELEASE_DIGEST: ${{ steps.publication.outputs.digest }}
+        run: |
+          umask 077
+
+          python3 scripts/create-training-delivery.py \
+            --version "$RELEASE_VERSION" \
+            --commit "$GITHUB_SHA" \
+            --execution "$GITHUB_RUN_ID" \
+            --attempt "$GITHUB_RUN_ATTEMPT" \
+            --tag "$RELEASE_TAG" \
+            --digest "$RELEASE_DIGEST" \
+            --scan-status "$SCAN_STATUS" \
+            --accept-training-exception \
+            --output "$RUNNER_TEMP/signalo-delivery.json"
+
+      - name: Stocker le descripteur training dans S3
+        if: ${{ success() && inputs.delivery_mode == 'training' }}
+        env:
+          RELEASE_VERSION: ${{ steps.publication.outputs.version }}
+        run: |
+          ACCOUNT_ID="$(aws sts get-caller-identity \
+            --query Account --output text)"
+
+          [[ "$ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+
+          KEY="training-deliveries/$RELEASE_VERSION/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"
+
+          aws s3api put-object \
+            --region "$AWS_REGION" \
+            --bucket "$AWS_CI_SOURCE_BUCKET" \
+            --expected-bucket-owner "$ACCOUNT_ID" \
+            --key "$KEY" \
+            --body "$RUNNER_TEMP/signalo-delivery.json" \
+            --content-type application/json \
+            --server-side-encryption AES256 \
+            --if-none-match "*" \
+            > /dev/null
+
+          echo "PASS: Descripteur training conserve dans S3"
+          echo "PASS: Promotion en production interdite"
+
       - name: Enregistrer la tracabilite de la livraison
         if: ${{ success() }}
         env:
@@ -172,7 +261,13 @@ jobs:
             echo "- Commit : $GITHUB_SHA"
             echo "- Execution : $GITHUB_RUN_ID"
             echo "- Tentative : $GITHUB_RUN_ATTEMPT"
-            echo "- Controle de securite : PASS"
+            echo "- Mode : $DELIVERY_MODE"
+            echo "- Code analyse Trivy : $SCAN_STATUS"
+            if [[ "$DELIVERY_MODE" == "training" ]]; then
+              echo "- Promotion en production : INTERDITE"
+            else
+              echo "- Controle de securite : PASS"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Nettoyer les sources temporaires

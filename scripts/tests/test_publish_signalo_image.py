@@ -124,12 +124,12 @@ esac
         path.write_text(content, encoding="utf-8")
         path.chmod(0o755)
 
-    def execute(self, **overrides):
+    def execute(self, *arguments, **overrides):
         env = self.env.copy()
         env.update(overrides)
 
         return subprocess.run(
-            ["bash", str(SCRIPT)],
+            ["bash", str(SCRIPT), *arguments],
             cwd=ROOT,
             env=env,
             text=True,
@@ -354,6 +354,124 @@ esac
             self.commands()
         )
         self.assertIn("docker logout ", self.commands())
+
+
+
+    def test_19_publication_training(self):
+
+        result = self.execute(
+            "training",
+            "--accept-training-exception"
+        )
+
+        self.assertEqual(
+            result.returncode,
+            0,
+            result.stdout + result.stderr
+        )
+
+        self.assertEqual(
+            self.outputs()["tag"],
+            "1.0.0-training-aaaaaaaaaaaa-12345-1"
+        )
+
+        self.assertEqual(
+            self.outputs()["digest"],
+            DIGEST
+        )
+
+        self.assertIn(
+            "Promotion en production interdite",
+            result.stdout
+        )
+
+    def test_20_training_nouvelle_tentative(self):
+
+        result = self.execute(
+            "training",
+            "--accept-training-exception",
+            GITHUB_RUN_ATTEMPT="2"
+        )
+
+        self.assertEqual(result.returncode, 0)
+
+        self.assertEqual(
+            self.outputs()["tag"],
+            "1.0.0-training-aaaaaaaaaaaa-12345-2"
+        )
+
+    def test_21_training_sans_derogation(self):
+
+        self.assert_rejected(
+            self.execute("training")
+        )
+
+        self.assert_no_push()
+
+    def test_22_training_derogation_invalide(self):
+
+        self.assert_rejected(
+            self.execute(
+                "training",
+                "--invalid"
+            )
+        )
+
+        self.assert_no_push()
+
+    def test_23_mode_inconnu(self):
+
+        self.assert_rejected(
+            self.execute("production")
+        )
+
+        self.assert_no_push()
+
+    def test_24_standard_arguments_excedentaires(self):
+
+        self.assert_rejected(
+            self.execute(
+                "standard",
+                "--accept-training-exception"
+            )
+        )
+
+        self.assert_no_push()
+
+    def test_25_training_divergence_digest(self):
+
+        result = self.execute(
+            "training",
+            "--accept-training-exception",
+            MOCK_PUSH_DIGEST="sha256:" + "c" * 64
+        )
+
+        self.assert_rejected(result)
+
+        self.assertIn(
+            "FAIL: Divergence entre les digests Docker et ECR",
+            result.stdout
+        )
+
+    def test_26_training_echec_publication(self):
+
+        result = self.execute(
+            "training",
+            "--accept-training-exception",
+            MOCK_PUSH_FAIL="1"
+        )
+
+        self.assert_rejected(result)
+
+        self.assertIn(
+            "docker logout ",
+            self.commands()
+        )
+
+        self.assertNotIn(
+            "aws ecr describe-images",
+            self.commands()
+        )
 
 
 if __name__ == "__main__":

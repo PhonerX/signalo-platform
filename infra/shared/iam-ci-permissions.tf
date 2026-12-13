@@ -24,7 +24,10 @@ resource "aws_iam_role_policy" "github_ci" {
           "s3:PutObject"
         ]
 
-        Resource = "${aws_s3_bucket.ci_sources.arn}/validated-deliveries/*/*.json"
+        Resource = [
+          "${aws_s3_bucket.ci_sources.arn}/validated-deliveries/*/*.json",
+          "${aws_s3_bucket.ci_sources.arn}/training-deliveries/*/*.json"
+        ]
 
         Condition = {
           StringEquals = {
