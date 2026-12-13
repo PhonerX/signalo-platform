@@ -1,0 +1,228 @@
+VALIDATION COMPLEMENTAIRE S2-01
+================================
+
+Date : 13/12/2026
+Sprint : 2
+Tache : S2-01
+Issue GitHub : #9
+
+1. VERIFICATION DES JOURNAUX TRIVY
+---------------------------------
+
+Execution GitHub Actions : 49132923261
+Job : 151140009003
+Application : Signalo 1.0.0
+
+PASS: Analyse Trivy terminee
+CRITICAL: 5
+HIGH: 83
+MEDIUM: 83
+LOW: 69
+UNKNOWN: 16
+TOTAL: 256
+FAIL: Vulnerabilites HIGH ou CRITICAL non acceptees
+
+Code de sortie : 1
+
+Vulnerabilites bloquantes : 88
+
+Comparaison avec le 12/12/2026 :
+- Nombre de vulnerabilites bloquantes inchange.
+- Deux vulnerabilites UNKNOWN supplementaires.
+- Origine de cette variation non determinee.
+
+Conclusion :
+L'analyse Trivy s'est terminee normalement.
+Le rejet est provoque par la politique de securite
+et non par une erreur d'execution du scanner.
+
+Publication ECR : skipped
+Tracabilite : skipped
+Nettoyage : success
+
+https://github.com/PhonerX/signalo-platform/actions/runs/49132923261
+
+2. VERIFICATION INDEPENDANTE ECR
+--------------------------------
+
+Region : eu-west-3
+Registre : signalo
+Immuabilite : IMMUTABLE
+ScanOnPush : True
+Nombre total d'images : 2
+
+Image de formation :
+1.0.0-training
+
+Digest :
+sha256:fd47c76cf9fb6f554bfd3729223af513315dff263aede4dee8ff852d2813ff3d
+
+Image de validation technique :
+ci-validation-69ab10111625-48977308004-2
+
+Digest :
+sha256:9a02d613f3a6d99870f9a9dd74a8cd2fe7cd1e61ff8d0b44381464e26b8b8d0d
+
+Tag de la livraison rejetee :
+1.0.0-721c7bc30d10-49132923261-1
+
+PASS: Image rejetee absente du registre
+PASS: Image de formation preservee
+PASS: Digest de formation inchange
+PASS: Image de validation technique preservee
+PASS: Digest de validation inchange
+PASS: Immuabilite conservee
+
+3. RENFORCEMENT DU CONTROLE DU DIGEST
+------------------------------------
+
+Script :
+scripts/publish-signalo-image.sh
+
+Le digest retourne par Docker push est compare
+au digest distant obtenu depuis Amazon ECR.
+
+La livraison est rejetee en cas de digest absent,
+invalide ou different.
+
+Tests supplementaires :
+T16 Digests differents : PASS
+T17 Digest Docker absent : PASS
+T18 Digest Docker invalide : PASS
+
+Execution locale :
+Ran 18 tests in 0.839s
+OK
+
+Commit :
+7d66691c2669a34d57778cd193570810814c3d03
+
+Execution GitHub Actions : 49136057614
+Conclusion : success
+Etapes validees : 10/10
+
+Ran 18 tests in 0.506s
+OK
+
+https://github.com/PhonerX/signalo-platform/actions/runs/49136057614
+
+Limite :
+La comparaison est realisee apres le push.
+Une image peut donc exister dans ECR si la
+verification finale echoue, mais aucune sortie
+de livraison validee n'est produite.
+
+La validation de cette comparaison repose
+sur des tests simules. Le parcours applicatif
+positif reel reste a demontrer.
+
+4. EXPERIENCE DE REPRODUCTIBILITE
+----------------------------------
+
+Commit de reference :
+7d66691c2669a34d57778cd193570810814c3d03
+
+Docker client : 25.0.14
+Docker serveur : 25.0.18
+Docker Buildx : 0.12.2-m.2
+
+Archive originale :
+signalo-1.0.0.zip
+
+SHA256 :
+9e14e5f1166bb5740749ab6f762c46745455893cfabc4b4faa83cf0cbac065ed
+
+Image de base :
+python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+Methode :
+- Deux contextes de construction independants.
+- Verification de l'identite de leur contenu.
+- Deux constructions Docker sans cache.
+- Plateforme linux/amd64.
+- Dockerfile et dependances identiques.
+- Aucune publication ECR.
+
+Construction A :
+Duree : 29 secondes
+Image ID :
+sha256:e8ddeb230b4521f9a7d15224dd3f987d7715ad92f0533b7ad2a47b3d4f1dbfe2
+
+Construction B :
+Duree : 24 secondes
+Image ID :
+sha256:3b69d07b1620e67dac3a75ee45ad7197655b7894c51e343129367c6a84a9838d
+
+Resultats communs :
+Architecture : amd64
+Utilisateur : 10001:10001
+Taille : 217987091 octets
+Nombre de couches RootFS : 10
+Configuration : identique
+
+Comparaison des couches :
+Couches 1 a 5 : identiques
+Couches 6 a 10 : differentes
+
+Identifiants des images : differents
+
+Conclusion :
+Reproductibilite binaire non obtenue.
+
+5. COMPARAISON DES COMPOSANTS
+-----------------------------
+
+Python : 3.12.16
+Paquets Debian : 87
+Paquets Python : 23
+Fichiers applicatifs : 19
+
+Verification pip check :
+No broken requirements found.
+
+Empreinte commune des inventaires Debian :
+5a989c9f5ba88315d090e258b43621ac97db81b2108bae2647ad693f23757c73
+
+Empreinte commune des inventaires Python :
+f64e876ca53580fa8aaef5a600b89b47b542b0f7f18f2e128b5bd7f12c404ed4
+
+Empreinte commune des inventaires applicatifs :
+7fab6927ac524fc973d20bd3355889361f33741e0767970af7f542d60db3f0cf
+
+PASS: Versions Debian identiques
+PASS: Versions Python identiques
+PASS: Contenu des fichiers applicatifs identique
+PASS: Coherence des dependances Python
+
+L'experience confirme la reproductibilite
+des versions et contenus applicatifs compares.
+
+Elle ne garantit pas la reproductibilite
+binaire ou temporelle des constructions.
+
+L'origine exacte des differences entre
+les couches n'a pas ete determinee.
+
+6. DECISION TECHNIQUE
+---------------------
+
+Conserver le Dockerfile actuel et les mises
+a jour de securite du systeme.
+
+Les mises a jour Debian restent dynamiques.
+
+Construire une seule image par livraison,
+effectuer les controles de securite, puis
+promouvoir le meme digest immuable entre
+la recette et la production.
+
+Aucune reconstruction entre environnements
+ne sera autorisee dans le processus de promotion.
+
+La publication applicative positive reste
+conditionnee au succes des controles de securite.
+
+Aucune derogation n'est introduite pour Signalo 1.0.0.
+
+Aucune infrastructure AWS supplementaire
+n'a ete provisionnee pour ces verifications.

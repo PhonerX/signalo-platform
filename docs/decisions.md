@@ -335,6 +335,50 @@ n'est pas modifiée.
 - `evidence/S2-01-validation-publication-ecr.txt`
 - `docs/analyse-risques-image-1.0.0.md`
 
+### Validation complémentaire du 13/12/2026 — Intégrité et reproductibilité
+
+**Résultats :**
+
+- Analyse Trivy terminée normalement : 256 vulnérabilités recensées, dont 88 bloquantes.
+- Absence de la livraison rejetée vérifiée directement dans ECR.
+- Conservation des deux images existantes et de leurs digests.
+- Comparaison des digests Docker push et ECR intégrée au script de publication.
+- Dix-huit tests fonctionnels réussis localement et dans GitHub Actions.
+- Deux constructions Docker indépendantes sans cache réalisées.
+- Versions des 87 paquets Debian et des 23 paquets Python identiques.
+- Empreintes des 19 fichiers applicatifs identiques.
+- Reproductibilité binaire non obtenue : cinq couches sur dix différentes.
+
+**Décision complémentaire :**
+
+Conserver les mises à jour de sécurité du système
+et le Dockerfile actuel.
+
+Les versions des composants comparés sont identiques
+dans les conditions de l'expérience, sans garantie
+d'identité des constructions futures.
+
+La promotion entre les environnements reposera
+sur une construction unique par livraison et
+sur la réutilisation du même digest immuable.
+
+**Limites :**
+
+Les mises à jour Debian restent dynamiques.
+L'origine exacte des différences entre les couches
+n'a pas été déterminée.
+
+La publication applicative positive et la vérification
+réelle de la concordance des digests restent
+à démontrer avec une livraison conforme.
+
+**Preuves :**
+
+- `evidence/S2-01-validation-complementaire.txt`
+- `scripts/publish-signalo-image.sh`
+- `scripts/tests/test_publish_signalo_image.py`
+- Exécution GitHub Actions : `49136057614`.
+
 ## D-15 — Configuration retenue, conditions et limites
 
 - Périmètre : RPO <= 1 h (perte de signalements), RTO <= 4 h (retour du service), fenêtre PITR 7 j (ET-09, OBJ-02, EF-09). Protéger également les photos pour rendre la reprise utilisable. Ne pas confondre RPO, RTO, durée de conservation des données et disponibilité mensuelle. Scénarios couverts : panne de pod/nœud/AZ, corruption ou suppression logique récente, restauration de composant. Pas de garantie de reprise après disparition de tout le compte ou de toute la région Paris : aucune réplication régionale indépendante imposée dans le scénario retenu ; si ce risque entre dans le périmètre, revoir la stratégie, la localisation UE et le coût. Aucun déploiement ni mesure réelle.

@@ -812,6 +812,70 @@ tests unitaires, simulation de commandes,
 analyse de vulnérabilités, gestion des erreurs
 et traçabilité des livraisons.
 
+## 13/12/2026 — S2-01 : validation complémentaire
+
+**Objectif :**
+
+Renforcer les preuves de sécurité, d'intégrité
+et de reproductibilité de la chaîne CI.
+
+**Ce qui a été réalisé :**
+
+- Consultation des journaux détaillés de Trivy.
+- Vérification indépendante de l'inventaire ECR.
+- Renforcement de la comparaison des digests.
+- Ajout de trois tests fonctionnels supplémentaires.
+- Validation des dix-huit tests dans GitHub Actions.
+- Deux constructions indépendantes sans cache.
+- Comparaison des versions Debian et Python.
+- Comparaison des empreintes des fichiers applicatifs.
+
+**Résultat :**
+
+- Analyse Trivy réussie, livraison rejetée.
+- 88 vulnérabilités bloquantes confirmées.
+- Image rejetée absente du registre ECR.
+- Deux images existantes préservées.
+- Dix-huit tests de publication réussis.
+- Deux constructions Docker réussies.
+- Versions des dépendances identiques.
+- Contenus applicatifs identiques.
+- Reproductibilité binaire non obtenue.
+
+**Décisions et raisons :**
+
+Conserver les mises à jour de sécurité du système
+et privilégier la promotion d'une image unique
+par digest immuable entre les environnements.
+
+Ne pas complexifier le système de construction
+uniquement pour obtenir des identifiants identiques.
+
+**Limites de la validation :**
+
+Les mises à jour Debian restent dynamiques.
+
+La cause exacte des différences entre les couches
+n'a pas été déterminée.
+
+Les tests de concordance des digests sont simulés.
+
+La publication positive réelle d'une version
+applicative conforme reste à démontrer.
+
+**Preuves :**
+
+- `evidence/S2-01-validation-complementaire.txt`
+- Commit `7d66691`.
+- Exécution GitHub Actions `49136057614`.
+- Décision D-14 actualisée.
+
+**Compétences mises en pratique :**
+
+Docker, GitHub Actions, Amazon ECR, sécurité CI/CD,
+tests automatisés, contrôle d'intégrité,
+gestion des dépendances et analyse de reproductibilité.
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet
