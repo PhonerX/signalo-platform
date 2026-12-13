@@ -112,8 +112,12 @@ run_suite \
     "Autorisation CI training" 16 \
     python3 scripts/tests/test_training_ci_delivery.py
 
-test "$TOTAL" -eq 193
+run_suite \
+    "Lanceur CodeBuild" 8 \
+    bash scripts/tests/test-run-signalo-codebuild.sh
+
+test "$TOTAL" -eq 201
 
 echo
-echo "SUCCESS: 13 suites de non-regression validees"
+echo "SUCCESS: 14 suites de non-regression validees"
 echo "SUCCESS: $TOTAL scenarios de reference couverts"

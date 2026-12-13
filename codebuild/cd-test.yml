@@ -1,0 +1,92 @@
+version: 0.2
+
+env:
+  shell: bash
+  variables:
+    AWS_PAGER: ""
+    PYTHONDONTWRITEBYTECODE: "1"
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+
+    commands:
+      - |
+        set -euo pipefail
+
+        echo "=== Preparation des outils CD ==="
+
+        aws --version
+        python3 --version
+
+        python3 -m pip install \
+          --disable-pip-version-check \
+          --no-cache-dir \
+          PyYAML==6.0.2
+
+        WORKDIR="$(mktemp -d)"
+
+        trap 'rm -rf -- "$WORKDIR"' EXIT
+
+        BASE_URL="https://s3.us-west-2.amazonaws.com/amazon-eks/1.36.2/2026-07-05/bin/linux/amd64"
+
+        curl --fail --silent --show-error --location \
+          --connect-timeout 15 --max-time 120 \
+          "$BASE_URL/kubectl" \
+          --output "$WORKDIR/kubectl"
+
+        curl --fail --silent --show-error --location \
+          --connect-timeout 15 --max-time 120 \
+          "$BASE_URL/kubectl.sha256" \
+          --output "$WORKDIR/kubectl.sha256"
+
+        CHECKSUM="$(awk 'NR == 1 {print $1}' \
+          "$WORKDIR/kubectl.sha256")"
+
+        [[ "$CHECKSUM" =~ ^[a-f0-9]{64}$ ]]
+
+        printf '%s  %s\n' \
+          "$CHECKSUM" \
+          "$WORKDIR/kubectl" \
+          | sha256sum --check
+
+        install -m 0755 \
+          "$WORKDIR/kubectl" \
+          /usr/local/bin/kubectl
+
+        kubectl version --client
+
+        python3 -c 'import yaml'
+
+        echo "SUCCESS: Outils CD disponibles"
+
+  pre_build:
+    commands:
+      - |
+        set -euo pipefail
+
+        cd "$CODEBUILD_SRC_DIR"
+
+        echo "=== Verification des sources CD ==="
+
+        test -f scripts/run-signalo-codebuild.sh
+        test -f scripts/run-signalo-cd-test.sh
+
+        bash -n scripts/run-signalo-codebuild.sh
+        bash -n scripts/run-signalo-cd-test.sh
+
+        [[ "${CODEBUILD_RESOLVED_SOURCE_VERSION:-}" =~ ^[a-f0-9]{40}$ ]]
+
+        echo "Commit CD: $CODEBUILD_RESOLVED_SOURCE_VERSION"
+
+        echo "SUCCESS: Sources CD disponibles"
+
+  build:
+    commands:
+      - |
+        set -euo pipefail
+
+        cd "$CODEBUILD_SRC_DIR"
+
+        bash scripts/run-signalo-codebuild.sh

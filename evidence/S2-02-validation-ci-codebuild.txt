@@ -1,0 +1,93 @@
+S2-02 - Validation CI et preparation CodeBuild
+Date UTC : 2026-12-13T20:04:56Z
+
+Version applicative : 1.0.0
+
+Commit CI valide :
+98ceb6e2c3658a13fbc5d62df2857c15c70969e9
+
+CI plateforme :
+- Execution : 49154746909
+- Resultat : succes
+
+CI application standard :
+- Execution : 49155015884
+- Resultat : rejet de securite attendu
+- Analyse Trivy valide
+- CRITICAL : 5
+- HIGH : 83
+- MEDIUM : 83
+- LOW : 69
+- UNKNOWN : 16
+- TOTAL : 256
+- Publication ECR interdite
+- Absence du descripteur S3 confirmee
+
+CI application training :
+- Execution : 49155251677
+- Tentative : 1
+- Resultat : succes
+- Analyse Trivy valide
+- 88 vulnerabilites bloquantes identifiees
+- Derogation pedagogique explicite
+- Publication ECR validee
+- Digests Docker et ECR identiques
+
+Tag :
+1.0.0-training-98ceb6e2c365-49155251677-1
+
+Digest :
+sha256:7e53086e994cdad7585217f80ec6ee492836c68ce68eced630340003cff8945f
+
+Descripteur S3 :
+training-deliveries/1.0.0/49155251677-1.json
+
+Verification independante :
+- Descripteur S3 conforme
+- Execution GitHub Actions validee
+- Digest ECR confirme
+- Absence des livraisons standard rejetees
+- Livraison training refusee en mode standard
+- Namespace production refuse
+- Statut de securite : non_conforme
+- Eligibilite production : false
+
+Preparation CodeBuild :
+- Projet signalo-cd-test
+- Role IAM dedie
+- Acces HTTPS au cluster EKS prive
+- Access Entry et groupe signalo-deploy-test
+- Journalisation CloudWatch sur 90 jours
+- Execution sans mode privilegie
+- Une execution simultanee maximum
+- Delai maximal de construction : 45 minutes
+- Infrastructure CD non encore provisionnee
+
+Non-regression :
+Ran 26 tests in 1.064s
+SUCCESS: 14/14 tests de rendu reussis
+Ran 26 tests in 0.002s
+SUCCESS: 8/8 tests de migration reussis
+SUCCESS: 10/10 tests de deploiement reussis
+Ran 15 tests in 0.003s
+SUCCESS: 13/13 tests execution recette reussis
+SUCCESS: 24/24 tests integration CD reussis
+SUCCESS: 2/2 tests expiration reussis
+Ran 15 tests in 0.419s
+SUCCESS: 15/15 tests politique CI reussis
+SUCCESS: 9/9 tests generation training reussis
+Ran 16 tests in 0.002s
+SUCCESS: 8/8 tests lanceur CodeBuild reussis
+SUCCESS: 14 suites de non-regression validees
+SUCCESS: 201 scenarios de reference couverts
+
+Conclusion :
+201 scenarios de non-regression valides.
+6 controles complementaires du scanner valides precedemment.
+CI standard et training validees en conditions reelles.
+
+Limites :
+- Execution reelle CodeBuild a valider.
+- Restauration EKS, PostgreSQL et Redis a valider.
+- Recette fonctionnelle automatisee : 14 tests a executer.
+- Promotion en production non autorisee.
