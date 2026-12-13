@@ -643,6 +643,80 @@ La restauration effective reste à démontrer. L'accès HTTPS sera traité en S2
 
 Déploiement Kubernetes, migrations PostgreSQL, tests de recette, persistance des données, sauvegarde RDS, Infrastructure as Code et maîtrise des coûts AWS.
 
+## 13/12/2026 — S2-01 : validation de la publication ECR
+
+**Objectif :**
+
+Valider la publication automatisée d'une image
+dans le registre privé Amazon ECR depuis GitHub Actions.
+
+**Ce qui a été réalisé :**
+
+- Authentification AWS par OIDC sans clé permanente.
+- Récupération et analyse d'une image de validation figée par digest.
+- Application du contrôle bloquant des vulnérabilités.
+- Publication automatisée avec un tag unique et immuable.
+- Vérification du digest distant.
+- Correction de la politique IAM avec Terraform.
+- Vérification indépendante de l'image publiée dans ECR.
+- Conservation de l'image Signalo 1.0.0-training.
+
+**Décisions et raisons :**
+
+La publication est conditionnée au succès du contrôle
+de sécurité. Une image distincte est utilisée pour
+valider le mécanisme technique sans contourner les
+restrictions de sécurité de Signalo 1.0.0.
+
+Le rôle IAM de la CI conserve des permissions limitées
+aux opérations nécessaires et au registre Signalo.
+
+**Difficultés rencontrées :**
+
+La première tentative de publication a échoué avec
+une erreur HTTP 403 lors de l'accès au manifeste ECR.
+
+L'ajout de la permission ecr:BatchGetImage a permis
+de résoudre cette erreur sans élargissement général
+des droits du rôle IAM.
+
+**Résultat :**
+
+- Plan Terraform : une modification uniquement.
+- Aucune ressource créée ou détruite.
+- Sept permissions ECR attendues vérifiées.
+- Onze étapes GitHub Actions réussies.
+- Publication ECR et digest distant validés.
+- Immuabilité des tags conservée.
+- Image applicative initiale et digest préservés.
+
+**Limites de la validation :**
+
+La publication concerne une image de validation
+technique et non une nouvelle version de Signalo.
+
+Les vulnérabilités résiduelles de Signalo 1.0.0
+restent documentées et le contrôle bloquant est maintenu.
+
+Le déploiement automatisé en recette et en production
+reste à réaliser.
+
+**Preuves :**
+
+- `infra/shared/iam-ci-permissions.tf`
+- `.github/workflows/ci-validation.yml`
+- `scripts/publish-ci-validation.sh`
+- `evidence/S2-01-validation-publication-ecr.txt`
+- `docs/analyse-risques-image-1.0.0.md`
+- Exécution GitHub Actions : `48977308004`, tentative 2.
+
+**Compétences mises en pratique :**
+
+GitHub Actions, CI/CD, Docker, Amazon ECR,
+OIDC, IAM, moindre privilège, Terraform,
+analyse de vulnérabilités, intégrité des images
+et diagnostic des erreurs de publication.
+
 ## Modèle pour les prochaines séances
 
 ### Date — sujet

@@ -1,0 +1,99 @@
+VALIDATION TECHNIQUE DE LA PUBLICATION ECR
+=========================================
+
+Date : 13/12/2026
+Sprint : 2
+Tache : S2-01
+Issue GitHub : #9
+Region AWS : eu-west-3
+
+OBJECTIF
+--------
+
+Valider la publication automatisee d'une image
+de validation dans le registre prive Amazon ECR.
+
+CORRECTION IAM
+--------------
+
+Ressource Terraform :
+aws_iam_role_policy.github_ci
+
+Role IAM :
+signalo-github-ci
+
+Permission ajoutee :
+ecr:BatchGetImage
+
+Plan Terraform :
+0 to add, 1 to change, 0 to destroy.
+
+Application Terraform :
+0 added, 1 changed, 0 destroyed.
+
+Verification des sept permissions ECR : PASS
+Absence de permission supplementaire inattendue : PASS
+
+EXECUTION GITHUB ACTIONS
+-----------------------
+
+Workflow : CI - Validation publication ECR
+Execution : 48977308004
+Tentative : 2
+Commit : 69ab1011162599d87e22edb2b25fffd9454e0137
+
+Resultat : success
+Etapes validees : 11/11
+
+https://github.com/PhonerX/signalo-platform/actions/runs/48977308004
+
+REGISTRE ECR
+------------
+
+Registre : signalo
+Immuabilite des tags : IMMUTABLE
+ScanOnPush : True
+
+Image de validation :
+ci-validation-69ab10111625-48977308004-2
+
+Digest :
+sha256:9a02d613f3a6d99870f9a9dd74a8cd2fe7cd1e61ff8d0b44381464e26b8b8d0d
+
+Taille : 3870695 octets
+Publication UTC : 2026-12-13T16:07:23.772000+00:00
+
+IMAGE APPLICATIVE CONSERVEE
+--------------------------
+
+Tag : 1.0.0-training
+
+Digest :
+sha256:fd47c76cf9fb6f554bfd3729223af513315dff263aede4dee8ff852d2813ff3d
+
+Image initiale preservee : PASS
+Digest initial inchange : PASS
+
+RESULTAT
+--------
+
+PASS : Authentification AWS par OIDC
+PASS : Controle bloquant des vulnerabilites
+PASS : Authentification ECR
+PASS : Publication automatisee
+PASS : Verification du digest distant
+PASS : Conservation de l'image applicative initiale
+
+LIMITES
+-------
+
+Cette image est une image de validation technique.
+Elle ne constitue pas une livraison de Signalo.
+
+Les constats de securite residuels de Signalo 1.0.0
+restent documentes dans :
+
+docs/analyse-risques-image-1.0.0.md
+
+Le controle bloquant reste actif.
+Aucune exception de securite n'a ete introduite.
