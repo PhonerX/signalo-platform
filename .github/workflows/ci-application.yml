@@ -91,15 +91,32 @@ jobs:
           bash scripts/scan-signalo-image.sh \
             "signalo:$SIGNALO_VERSION"
 
-      - name: Verifier l'acces au registre ECR
+      - name: Publier l'image applicative dans ECR
+        id: publication
+        if: ${{ success() }}
         run: |
-          aws ecr describe-images \
-            --repository-name "$AWS_ECR_REPOSITORY" \
-            --image-ids imageTag=1.0.0-training \
-            --query 'imageDetails[0].imageDigest' \
-            --output text > /dev/null
+          bash scripts/publish-signalo-image.sh
 
-          echo "PASS: Acces au registre ECR"
+      - name: Enregistrer la tracabilite de la livraison
+        if: ${{ success() }}
+        env:
+          RELEASE_VERSION: ${{ steps.publication.outputs.version }}
+          RELEASE_TAG: ${{ steps.publication.outputs.tag }}
+          RELEASE_DIGEST: ${{ steps.publication.outputs.digest }}
+          RELEASE_IMAGE: ${{ steps.publication.outputs.image_reference }}
+        run: |
+          {
+            echo "## Livraison Signalo"
+            echo ""
+            echo "- Version : $RELEASE_VERSION"
+            echo "- Tag : $RELEASE_TAG"
+            echo "- Digest : $RELEASE_DIGEST"
+            echo "- Image : $RELEASE_IMAGE"
+            echo "- Commit : $GITHUB_SHA"
+            echo "- Execution : $GITHUB_RUN_ID"
+            echo "- Tentative : $GITHUB_RUN_ATTEMPT"
+            echo "- Controle de securite : PASS"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Nettoyer les sources temporaires
         if: always()

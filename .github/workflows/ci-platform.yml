@@ -46,6 +46,9 @@ jobs:
         run: |
           bash -n scripts/build-signalo-image.sh
           bash -n scripts/render-signalo-test.sh
+          bash -n scripts/scan-signalo-image.sh
+          bash -n scripts/publish-ci-validation.sh
+          bash -n scripts/publish-signalo-image.sh
 
       - name: Verifier les espaces et conflits Git
         run: |
