@@ -86,7 +86,22 @@ echo "PASS: Authentification ECR"
 
 docker tag "$IMAGE" "$TARGET"
 
-docker push "$TARGET"
+# Recuperation du digest retourne par Docker
+
+PUSH_OUTPUT="$(docker push "$TARGET")"
+
+printf '%s\n' "$PUSH_OUTPUT"
+
+PUSH_DIGEST="$(printf '%s\n' "$PUSH_OUTPUT" |
+    sed -nE 's/.*digest: (sha256:[a-f0-9]{64})[[:space:]]+size:.*/\1/p' |
+    tail -n 1)"
+
+if [[ ! "$PUSH_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+    echo "FAIL: Digest de publication Docker absent ou invalide"
+    exit 1
+fi
+
+echo "PASS: Digest de publication Docker valide"
 
 # Vérification du digest distant
 
@@ -97,7 +112,17 @@ DIGEST="$(aws ecr describe-images \
     --query 'imageDetails[0].imageDigest' \
     --output text)"
 
-[[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+if [[ ! "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+    echo "FAIL: Digest distant ECR absent ou invalide"
+    exit 1
+fi
+
+if [[ "$PUSH_DIGEST" != "$DIGEST" ]]; then
+    echo "FAIL: Divergence entre les digests Docker et ECR"
+    exit 1
+fi
+
+echo "PASS: Digests Docker et ECR identiques"
 
 IMAGE_REFERENCE="$REGISTRY/$AWS_ECR_REPOSITORY@$DIGEST"
 

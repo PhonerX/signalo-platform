@@ -45,6 +45,7 @@ class TestPublicationSignalo(unittest.TestCase):
             "GITHUB_OUTPUT": str(self.output),
             "MOCK_LOG": str(self.log),
             "MOCK_DIGEST": DIGEST,
+            "MOCK_PUSH_DIGEST": DIGEST,
             "MOCK_ARCHITECTURE": "amd64",
             "MOCK_USER": "10001:10001",
             "MOCK_LOGIN_FAIL": "0",
@@ -106,6 +107,9 @@ case "$1" in
     push)
         if [[ "$MOCK_PUSH_FAIL" = "1" ]]; then
             exit 1
+        fi
+        if [[ -n "$MOCK_PUSH_DIGEST" ]]; then
+            echo "tag: digest: $MOCK_PUSH_DIGEST size: 1234"
         fi
         ;;
     *)
@@ -293,6 +297,62 @@ esac
         )
 
         self.assertIn("docker push ", self.commands())
+        self.assertIn("docker logout ", self.commands())
+
+
+    def test_16_digests_differents(self):
+        result = self.execute(
+            MOCK_PUSH_DIGEST="sha256:" + "c" * 64
+        )
+
+        self.assert_rejected(result)
+
+        self.assertIn(
+            "FAIL: Divergence entre les digests Docker et ECR",
+            result.stdout
+        )
+
+        self.assertIn("docker push ", self.commands())
+        self.assertIn(
+            "aws ecr describe-images",
+            self.commands()
+        )
+        self.assertIn("docker logout ", self.commands())
+
+    def test_17_digest_docker_absent(self):
+        result = self.execute(
+            MOCK_PUSH_DIGEST=""
+        )
+
+        self.assert_rejected(result)
+
+        self.assertIn(
+            "FAIL: Digest de publication Docker absent ou invalide",
+            result.stdout
+        )
+
+        self.assertNotIn(
+            "aws ecr describe-images",
+            self.commands()
+        )
+        self.assertIn("docker logout ", self.commands())
+
+    def test_18_digest_docker_invalide(self):
+        result = self.execute(
+            MOCK_PUSH_DIGEST="sha256:abc"
+        )
+
+        self.assert_rejected(result)
+
+        self.assertIn(
+            "FAIL: Digest de publication Docker absent ou invalide",
+            result.stdout
+        )
+
+        self.assertNotIn(
+            "aws ecr describe-images",
+            self.commands()
+        )
         self.assertIn("docker logout ", self.commands())
 
 
