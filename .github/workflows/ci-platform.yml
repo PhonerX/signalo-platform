@@ -46,6 +46,7 @@ jobs:
         run: |
           bash -n scripts/build-signalo-image.sh
           bash -n scripts/render-signalo-test.sh
+          bash -n scripts/tests/test-render-signalo-test.sh
           bash -n scripts/scan-signalo-image.sh
           bash -n scripts/publish-ci-validation.sh
           bash -n scripts/publish-signalo-image.sh
@@ -53,6 +54,12 @@ jobs:
       - name: Tester la publication applicative
         run: |
           python3 scripts/tests/test_publish_signalo_image.py
+
+      - name: Tester le rendu des manifests Kubernetes
+        run: |
+          command -v kubectl
+          kubectl version --client
+          bash scripts/tests/test-render-signalo-test.sh
 
       - name: Verifier les espaces et conflits Git
         run: |
