@@ -37,6 +37,14 @@ def validate_payload(component, raw_payload):
     if not EXPECTED_FIELDS[component].issubset(payload):
         raise ValueError("Champs obligatoires manquants")
 
+    # Compatibilite avec les secrets PostgreSQL conserves
+    # lors des restaurations de l'environnement de recette.
+    if component.startswith("postgres-"):
+        if type(payload["port"]) is str:
+            if payload["port"] != "5432":
+                raise ValueError("Port PostgreSQL non autorise")
+            payload["port"] = 5432
+
     for field in EXPECTED_FIELDS[component]:
         if field == "port":
             validate_port(payload[field])

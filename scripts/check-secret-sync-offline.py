@@ -94,3 +94,83 @@ for environment in ("test", "prod"):
     )
 
 print("PASS: 8 offline synchronization controls")
+
+
+# Regression : format historique du port PostgreSQL.
+
+port_controls = 0
+
+for component, username in (
+    ("postgres-application", "signalo_app"),
+    ("postgres-migration", "signalo_migrate"),
+):
+
+    for port in (5432, "5432"):
+
+        payload = {
+            "username": username,
+            "password": "fictional-example-password",
+            "host": "postgres-test.example.invalid",
+            "port": port,
+            "dbname": "signalo",
+        }
+
+        normalized = validate_payload(
+            component,
+            json.dumps(payload),
+        )
+
+        assert type(normalized["port"]) is int
+        assert normalized["port"] == 5432
+
+        port_controls += 1
+
+        print(
+            f"PASS: {component} - "
+            f"port {port!r} normalise"
+        )
+
+    for port in (
+        5433,
+        "5433",
+        "05432",
+        " 5432",
+        "5432 ",
+        "5432.0",
+        "",
+        True,
+        False,
+        None,
+        5432.0,
+        [],
+        {},
+    ):
+
+        payload = {
+            "username": username,
+            "password": "fictional-example-password",
+            "host": "postgres-test.example.invalid",
+            "port": port,
+            "dbname": "signalo",
+        }
+
+        try:
+            validate_payload(
+                component,
+                json.dumps(payload),
+            )
+        except ValueError:
+            port_controls += 1
+            print(
+                f"PASS: {component} - "
+                f"port {port!r} refuse"
+            )
+        else:
+            raise AssertionError(
+                "Port non autorise accepte"
+            )
+
+assert port_controls == 30
+
+print("SUCCESS: 30 controles de regression du port PostgreSQL")
+print("SUCCESS: 38 controles de synchronisation hors ligne")
