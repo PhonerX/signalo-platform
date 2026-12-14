@@ -2,6 +2,7 @@
 """Tests reels des politiques admission sur un cluster kind."""
 
 import copy
+import json
 import os
 import subprocess
 import tempfile
@@ -679,20 +680,21 @@ def main():
 
     candidate = copy.deepcopy(web)
 
-    candidate["metadata"]["resourceVersion"] = (
-        stored["metadata"]["resourceVersion"]
-    )
-
     def update_dry_run(document):
+
+        patch = {
+            "spec": document["spec"],
+        }
 
         return kubectl(
             [
-                "replace",
+                "-n", "prod",
+                "patch", "deployment", "signalo-web",
+                "--type=merge",
                 "--dry-run=server",
-                "-f", "-",
+                "--patch", json.dumps(patch),
                 "-o", "name",
             ],
-            document,
             impersonate=True,
         )
 
