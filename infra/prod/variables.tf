@@ -27,3 +27,14 @@ variable "secret_sync_principal_arn" {
   type        = string
   default     = null
 }
+
+variable "retention_reserved_concurrency" {
+  description = "Concurrence reservee Lambda retention (-1 sans reservation)"
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = contains([-1, 1], var.retention_reserved_concurrency)
+    error_message = "La concurrence doit etre -1 ou 1."
+  }
+}

@@ -29,9 +29,10 @@ module "data" {
   rds_instance_class = "db.t4g.small"
   rds_multi_az       = true
 
-  redis_node_count              = 2
-  redis_snapshot_retention_days = 1
-  redis_auth_token              = var.redis_auth_token
-  redis_auth_token_version      = var.redis_auth_token_version
-  retention_dry_run             = var.retention_dry_run
+  redis_node_count               = 2
+  redis_snapshot_retention_days  = 1
+  redis_auth_token               = var.redis_auth_token
+  redis_auth_token_version       = var.redis_auth_token_version
+  retention_dry_run              = var.retention_dry_run
+  retention_reserved_concurrency = var.retention_reserved_concurrency
 }

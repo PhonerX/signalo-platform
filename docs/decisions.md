@@ -830,3 +830,98 @@ Nominal 2 nœuds : 582,10 €, reste 117,90 €. Paris 730 h/mois, conversion de
 - GitHub, prix plans et runners : https://github.com/pricing ; https://docs.github.com/en/billing/reference/actions-runner-pricing
 
 - AWS, Free Tier et choix de compte : https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html ; https://aws.amazon.com/free/free-tier-faqs/
+
+### Amendement du 14/12/2026 — Promotion et approbation en production
+
+**Contexte :**
+
+La CI pedagogique repose sur GitHub Actions, OIDC,
+un bucket S3 prive et un registre ECR immuable.
+
+Le deploiement et la recette automatises reposent
+sur CodeBuild avec acces prive au cluster EKS.
+
+L'issue S2-02 reste ouverte jusqu'a la validation
+reelle des scenarios complementaires. Ces controles
+seront mutualises avec S2-03 lors du prochain
+redemarrage de l'infrastructure.
+
+**Decisions validees :**
+
+| ID | Decision |
+|---|---|
+| S2-03-D01 | CodePipeline V2 en mode QUEUED. |
+| S2-03-D02 | Artefact de deploiement S3 versionne pour la demonstration pedagogique. |
+| S2-03-D03 | Recette, approbation et production dans un meme stage Release. |
+| S2-03-D04 | Promotion liee au digest exact et aux preuves de recette reussie. |
+| S2-03-D05 | Approbation manuelle native CodePipeline avec identite IAM dediee. |
+| S2-03-D06 | Roles et projets CodeBuild distincts pour test et prod. |
+| S2-03-D07 | Aucune promotion des livraisons training. |
+| S2-03-D08 | Conservation des preuves de livraison, approbation et audit. |
+
+**Architecture pedagogique :**
+
+1. GitHub Actions construit, teste et analyse l'image.
+2. Une livraison conforme est publiee dans ECR.
+3. Le descripteur standard identifie la livraison.
+4. CodePipeline charge un artefact de deploiement
+   versionne et identifie par son empreinte.
+5. CodeBuild execute la migration, le deploiement
+   et les tests fonctionnels dans le namespace test.
+6. La preuve de recette identifie l'execution,
+   le commit, le digest et les resultats.
+7. Une personne habilitee approuve la livraison.
+8. CodeBuild deploie le meme digest en production.
+9. Les resultats et journaux sont conserves.
+
+**Conditions de securite :**
+
+- Aucun rebuild entre recette et production.
+- Aucun tag mutable utilise pour le deploiement.
+- Controle de provenance et d'integrite des artefacts.
+- Artefacts de deploiement publies uniquement
+  par une identite autorisee.
+- Buildspec de production controle par Terraform.
+- Verification des preuves de recette et des
+  metadonnees d'execution AWS.
+- Approbation liee a une execution et un digest precis.
+- Blocage en cas de preuve absente ou incoherente.
+- Blocage en cas d'echec de migration, de deploiement,
+  de recette ou d'analyse de securite.
+- Aucun acces de la CI GitHub aux workloads EKS.
+- Aucun droit d'approbation ou de deploiement prod
+  accorde au role de recette.
+- Interdiction des chemins de deploiement directs
+  non autorises et des substitutions de buildspec.
+- Verification de l'isolation test/prod.
+- Activation de l'audit avant le premier deploiement
+  en production, conformement a D-16.
+
+**Gestion des couts :**
+
+L'implementation et les tests hors ligne sont
+prioritaires avant le provisionnement.
+
+Les validations reelles S2-02 et S2-03 seront
+regroupees dans une meme session AWS.
+
+Le choix cible D-14 avec CodeConnections, CodePipeline
+et CodeBuild demeure inchange.
+
+L'estimation financiere client n'est pas modifiee
+a ce stade. Sa coherence sera verifiee avant
+le provisionnement des ressources de production.
+
+**Limites :**
+
+La separation des roles IAM peut etre demontree
+avec un seul candidat, sans pour autant constituer
+une approbation humaine independante a deux personnes.
+
+La version 1.0.0 training reste interdite en production.
+
+La demonstration positive de promotion necessite
+une version conforme aux controles de securite.
+
+Les decisions ci-dessus sont validees en conception.
+Leur implementation et leur validation restent a realiser.
