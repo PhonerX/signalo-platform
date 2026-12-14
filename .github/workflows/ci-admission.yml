@@ -5,21 +5,9 @@ on:
     branches:
       - main
       - validation/prod-admission
-    paths:
-      - 'k8s/**'
-      - 'scripts/generate-prod-admission.py'
-      - 'scripts/render-signalo-prod.sh'
-      - 'scripts/test-prod-admission-live.py'
-      - '.github/workflows/ci-admission.yml'
   pull_request:
     branches:
       - main
-    paths:
-      - 'k8s/**'
-      - 'scripts/generate-prod-admission.py'
-      - 'scripts/render-signalo-prod.sh'
-      - 'scripts/test-prod-admission-live.py'
-      - '.github/workflows/ci-admission.yml'
   workflow_dispatch:
 
 permissions:

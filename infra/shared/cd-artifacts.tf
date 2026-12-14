@@ -1,3 +1,5 @@
+data "aws_caller_identity" "cd_artifacts" {}
+
 # Stockage prive des artefacts de livraison.
 # Le bucket reste disponible pendant les suspensions.
 
@@ -71,6 +73,52 @@ resource "aws_s3_bucket_policy" "cd_artifacts" {
         Condition = {
           Bool = {
             "aws:SecureTransport" = "false"
+          }
+        }
+      },
+      {
+        Sid       = "DenyUnauthorizedReleaseWrites"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+
+        Resource = [
+          "${aws_s3_bucket.cd_artifacts.arn}/releases/*"
+        ]
+
+        Condition = {
+          ArnNotEquals = {
+            "aws:PrincipalArn" = "arn:aws:iam::${data.aws_caller_identity.cd_artifacts.account_id}:role/signalo-release-publisher"
+          }
+        }
+      },
+      {
+        Sid       = "DenyReleaseObjectDeletion"
+        Effect    = "Deny"
+        Principal = "*"
+
+        Action = [
+          "s3:DeleteObject",
+          "s3:DeleteObjectVersion"
+        ]
+
+        Resource = [
+          "${aws_s3_bucket.cd_artifacts.arn}/releases/*"
+        ]
+      },
+      {
+        Sid       = "DenyUnencryptedReleaseWrites"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+
+        Resource = [
+          "${aws_s3_bucket.cd_artifacts.arn}/releases/*"
+        ]
+
+        Condition = {
+          StringNotEquals = {
+            "s3:x-amz-server-side-encryption" = "AES256"
           }
         }
       },

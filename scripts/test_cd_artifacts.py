@@ -300,5 +300,75 @@ class ArtifactStorageTests(unittest.TestCase):
         )
 
 
+
+
+    def test_publication_principal_autorise(self):
+
+        self.assertRegex(
+            self.source,
+            r'Sid\s*=\s*"DenyUnauthorizedReleaseWrites"'
+            r'\s+Effect\s*=\s*"Deny"',
+        )
+
+        self.assertIn(
+            '"aws:PrincipalArn"',
+            self.source,
+        )
+
+        self.assertIn(
+            ':role/signalo-release-publisher',
+            self.source,
+        )
+
+        self.assertIn(
+            "ArnNotEquals",
+            self.source,
+        )
+
+    def test_interdiction_suppression_releases(self):
+
+        self.assertRegex(
+            self.source,
+            r'Sid\s*=\s*"DenyReleaseObjectDeletion"'
+            r'\s+Effect\s*=\s*"Deny"',
+        )
+
+        self.assertIn(
+            '"s3:DeleteObject"',
+            self.source,
+        )
+
+        self.assertIn(
+            '"s3:DeleteObjectVersion"',
+            self.source,
+        )
+
+    def test_chiffrement_explicite_releases(self):
+
+        self.assertRegex(
+            self.source,
+            r'Sid\s*=\s*"DenyUnencryptedReleaseWrites"'
+            r'\s+Effect\s*=\s*"Deny"',
+        )
+
+        self.assertRegex(
+            self.source,
+            r'"s3:x-amz-server-side-encryption"'
+            r'\s*=\s*"AES256"',
+        )
+
+    def test_compte_publication_dynamique(self):
+
+        self.assertIn(
+            'data "aws_caller_identity" "cd_artifacts"',
+            self.source,
+        )
+
+        self.assertIn(
+            "data.aws_caller_identity.cd_artifacts.account_id",
+            self.source,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

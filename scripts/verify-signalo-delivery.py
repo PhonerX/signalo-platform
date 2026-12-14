@@ -334,6 +334,23 @@ def verify_ecr(payload, record, account):
     )
 
 
+def reject_duplicate_fields(pairs):
+
+    result = {}
+
+    for key, value in pairs:
+
+        if key in result:
+
+            raise ValueError(
+                f"Champ JSON duplique: {key}"
+            )
+
+        result[key] = value
+
+    return result
+
+
 def main():
 
     parser = argparse.ArgumentParser()
@@ -343,6 +360,10 @@ def main():
     parser.add_argument("--execution", required=True)
     parser.add_argument("--attempt", required=True)
     parser.add_argument("--output", required=True)
+
+    parser.add_argument("--descriptor-output")
+
+    parser.add_argument("--provenance-output")
 
     args = parser.parse_args()
 
@@ -374,6 +395,47 @@ def main():
         )
 
     output = Path(args.output)
+
+    require(
+        bool(args.descriptor_output)
+        == bool(args.provenance_output),
+        "Les deux sorties de provenance sont obligatoires"
+    )
+
+    additional_outputs = []
+
+    if args.descriptor_output:
+
+        additional_outputs = [
+            Path(args.descriptor_output),
+            Path(args.provenance_output),
+        ]
+
+        destinations = [
+            output.resolve(),
+            *[
+                path.resolve()
+                for path in additional_outputs
+            ],
+        ]
+
+        require(
+            len(set(destinations)) == 3,
+            "Destinations de sortie identiques"
+        )
+
+        for destination in additional_outputs:
+
+            require(
+                not destination.exists()
+                and not destination.is_symlink(),
+                "Une sortie de provenance existe deja"
+            )
+
+            require(
+                destination.parent.is_dir(),
+                "Repertoire de sortie absent"
+            )
 
     require(
         not output.exists(),
@@ -430,8 +492,11 @@ def main():
         )
 
         try:
+            descriptor_bytes = local.read_bytes()
+
             record = json.loads(
-                local.read_text(encoding="utf-8")
+                descriptor_bytes.decode("utf-8"),
+                object_pairs_hook=reject_duplicate_fields,
             )
         except (OSError, ValueError):
             raise SystemExit(
@@ -510,6 +575,75 @@ def main():
         ) from None
 
     output.chmod(0o600)
+
+    if additional_outputs:
+
+        import hashlib
+
+        descriptor_output, provenance_output = (
+            additional_outputs
+        )
+
+        provenance = {
+            "schema_version": 1,
+            "delivery_mode": "standard",
+            "source_bucket": args.bucket,
+            "source_key": key,
+            "source_version_id": metadata["VersionId"],
+            "descriptor_sha256": hashlib.sha256(
+                descriptor_bytes
+            ).hexdigest(),
+            "version": record["version"],
+            "application_commit": record["commit"],
+            "ci_execution": record["execution"],
+            "ci_attempt": record["attempt"],
+            "image_digest": record["digest"],
+            "image_reference": reference,
+        }
+
+        created = []
+
+        try:
+
+            with descriptor_output.open("xb") as file:
+
+                created.append(descriptor_output)
+
+                file.write(descriptor_bytes)
+
+            descriptor_output.chmod(0o600)
+
+            with provenance_output.open(
+                "x", encoding="utf-8"
+            ) as file:
+
+                created.append(provenance_output)
+
+                json.dump(
+                    provenance,
+                    file,
+                    indent=2,
+                    sort_keys=True,
+                )
+
+                file.write(chr(10))
+
+            provenance_output.chmod(0o600)
+
+        except OSError:
+
+            for destination in created:
+
+                destination.unlink(missing_ok=True)
+
+            output.unlink(missing_ok=True)
+
+            raise SystemExit(
+                "FAIL: Export de provenance impossible"
+            ) from None
+
+        print("PASS: Descripteur CI verifie exporte")
+        print("PASS: Version S3 et provenance exportees")
 
     print("PASS: Reference immuable enregistree")
     print("SUCCESS: Livraison autorisee pour la recette")
