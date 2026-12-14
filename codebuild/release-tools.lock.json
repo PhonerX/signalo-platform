@@ -1,0 +1,26 @@
+{
+  "files": {
+    "kubectl": {
+      "checksum_source": "https://s3.us-west-2.amazonaws.com/amazon-eks/1.36.2/2026-07-05/bin/linux/amd64/kubectl.sha256",
+      "sha256": "485546d8b76a97f01f63c36716b6412a87a89c6eed3d4495041660ff6b6b62d4",
+      "size": 59572386,
+      "source": "https://s3.us-west-2.amazonaws.com/amazon-eks/1.36.2/2026-07-05/bin/linux/amd64/kubectl",
+      "version": "1.36.2"
+    },
+    "requirements.lock": {
+      "sha256": "8e3ecf9972d4144ab872f031e086ba16773cc76aeef18f939709a7b80c9e0130",
+      "size": 93,
+      "source": "signalo-platform",
+      "version": "1"
+    },
+    "wheels/PyYAML-6.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+      "sha256": "80bab7bfc629882493af4aa31a4cfa43a4c57c83813253626916b8c7ada83476",
+      "size": 767542,
+      "source": "https://pypi.org/project/PyYAML/6.0.2/",
+      "version": "6.0.2"
+    }
+  },
+  "platform": "linux-amd64",
+  "python_version": "3.12",
+  "schema_version": 1
+}

@@ -1,0 +1,52 @@
+S2-03 - Validation du package de livraison
+
+=== Empreintes des preuves SHA256 ===
+
+05490ee03cec17732e2d63e1bbea39b9aaf5444973c23e7acd23907dd4f109ca  s2-03-cd-artifacts-regression.txt
+b4920ff476862cc286adb34919eadba2334dd71f7b63d174ea0c15f96685cc90  s2-03-cd-artifacts-terraform.txt
+37e73fe8ec1022caceb412672fc0a13caba85b1360e4827a7dbf1ce6b3ac002f  s2-03-release-metadata-regression.txt
+a93badd2b7f4302a677b9a1718a856241d3c93706a8495be347b1104690a71eb  s2-03-release-package-inventory.txt
+e23b53851752ec5e1bd71fecdee934025b60baae9c378c1a2f394bd095c74724  s2-03-release-package-reproducibility.txt
+4b5bcf64d4c5bc2aa7e9c53109b090296ff70b84931d481d4711a9597a282431  s2-03-release-tools-validation.txt
+32db7f890d7d7df2e072c80092cb755a94f189082ae459dd0e5313c8f2e8227f  s2-03-release-wheel-validation.txt
+9c0a61ab027f376ab363fd2bd370719709537806b1a55b2b776949ea2ee3884f  s2-03-release-source-verification.txt
+6cd9af231413a94e48508ccdd780f91eb6f771da826e7bfeee0f69290f9021cf  s2-03-release-complete-package.txt
+dc5638c94ceae97740b84410d27b16428c78f01b749fa1d27f0dd24822c12594  s2-03-release-tools-offline-runtime-corrected.txt
+343d8c5f2fa2f7205735ea31446c103878e31c21447303772ba81ec5d22b716c  s2-03-release-tools-final-integrity.txt
+a5e1f529a579f6f4de5f8c32b122b58995089d9d450403d25841418154894a39  s2-03-release-package-full-regression.txt
+
+=== Resultats confirmes ===
+
+Stockage des artefacts : 18/18
+Metadonnees de livraison : 25/25
+Securite du package : 32/32
+Regression plateforme : 391/391
+Suites permanentes : 21/21
+Total cumule des tests distincts : 600
+
+Package source :
+Fichiers : 35
+Taille : 99961 octets
+SHA256 : 1fae14621b8ce74ba996299eacee006eacd13ed1ae47a75550b3b21b91d085e5
+
+Package complet de validation :
+Fichiers : 38
+Taille : 60440771 octets
+SHA256 : 3e168ab6679a368735b77f6729b78f693ddd001304a20d64cdcf12b8187029ce
+Empreintes internes : 37/37
+Reproductibilite : validee
+
+Dependances hors ligne :
+kubectl : 1.36.2-eks-8f14419
+PyYAML : 6.0.2
+Python de validation : 3.12.16
+Plateforme : Linux AMD64
+Installation sans reseau : validee
+Execution non-root : validee
+Integrite apres execution : validee
+
+Les packages de validation utilisent des identifiants fictifs.
+Ils ne sont pas autorises pour une livraison de production.
+
+La provenance, la publication S3, l'autorisation de livraison
+et l'integration CodePipeline restent a valider.

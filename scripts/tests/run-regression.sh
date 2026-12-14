@@ -132,8 +132,20 @@ run_suite \
     "Generation deterministe admission" 1 \
     python3 scripts/generate-prod-admission.py --check
 
-test "$TOTAL" -eq 316
+run_suite \
+    "Stockage des artefacts CD" 18 \
+    python3 scripts/test_cd_artifacts.py
+
+run_suite \
+    "Metadonnees de livraison" 25 \
+    python3 scripts/test_release_package_metadata.py
+
+run_suite \
+    "Securite des packages de livraison" 32 \
+    python3 scripts/test_release_package_security.py
+
+test "$TOTAL" -eq 391
 
 echo
-echo "SUCCESS: 18 suites de non-regression validees"
+echo "SUCCESS: 21 suites de non-regression validees"
 echo "SUCCESS: $TOTAL scenarios de reference couverts"
