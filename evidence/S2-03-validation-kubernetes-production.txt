@@ -1,0 +1,159 @@
+S2-03 - Validation Kubernetes production
+========================================
+
+Date UTC : 2026-12-14T13:04:24.115503+00:00
+Perimetre : C
+Nature : validation structurelle hors ligne
+
+1. Configuration Kubernetes
+---------------------------
+
+Namespace : prod
+Deployments : 2
+Replicas web : 2
+Replicas worker : 2
+PodDisruptionBudgets : 2
+Services ClusterIP : 2
+ConfigMaps : 2
+Job de migration : 1
+
+Priorite : signalo-prod
+Repartition : hostname et zone
+Mode : ScheduleAnyway
+
+Rolling update :
+- maxUnavailable : 0
+- maxSurge : 1
+- minReadySeconds : 10
+- progressDeadlineSeconds : 300
+
+2. Configuration et securite
+----------------------------
+
+- Configuration de production distincte.
+- Bucket S3 de production distinct.
+- Secrets propres au namespace.
+- Identite de migration dediee.
+- Conteneurs non-root.
+- Systeme de fichiers racine en lecture seule.
+- Capacites Linux supprimees.
+- Certificat CA RDS monte en lecture seule.
+
+3. Migration
+------------
+
+- Un Job de migration distinct.
+- Un conteneur.
+- Compte PostgreSQL de migration dedie.
+- Relances automatiques desactivees.
+- Delai maximal de 300 secondes.
+- Digest commun aux trois conteneurs.
+
+4. Isolation reseau
+-------------------
+
+Sept politiques reseau de production :
+- default-deny
+- allow-dns
+- allow-postgres
+- allow-redis
+- allow-s3
+- allow-pod-identity
+- allow-alb-web
+
+Separation structurelle des sous-reseaux de donnees.
+
+Ingress ALB autorise uniquement vers les pods web
+sur TCP 8000 depuis les sous-reseaux prevus.
+
+5. Quotas
+---------
+
+Fonctionnement nominal :
+- 4 pods.
+- CPU demandes : 600m.
+- CPU limites : 2000m.
+- Memoire demandee : 1024Mi.
+- Memoire limite : 2048Mi.
+
+Rolling updates et migration :
+- 7 pods.
+- CPU demandes : 1000m.
+- CPU limites : 3250m.
+- Memoire demandee : 1792Mi.
+- Memoire limite : 3584Mi.
+
+Les deux scenarios calcules respectent les quotas.
+
+6. Generation des manifests
+----------------------------
+
+Generateur : scripts/render-signalo-prod.sh
+
+- Neuf ressources Kubernetes.
+- Namespace prod exclusivement.
+- Trois references d'image identiques.
+- Digest SHA-256 obligatoire.
+- Parametres non resolus interdits.
+- Repertoire de sortie nouveau.
+- Permissions restrictives.
+- Rendu deterministe.
+
+7. Tests
+--------
+
+Suite : scripts/test_prod_kubernetes.py
+
+Resultat : 34/34.
+
+Tests distincts B.5 : 215
+Tests distincts B.6 : 84
+Tests distincts C : 34
+
+Total cumule : 333 tests distincts.
+
+Les repetitions des controles ne sont pas comptabilisees
+comme de nouveaux tests.
+
+8. Documentation
+----------------
+
+Procedure : docs/kubernetes-production.md
+
+9. Limites
+----------
+
+Aucune infrastructure AWS activee.
+
+Aucun manifest applique au cluster.
+
+Aucun secret reel modifie.
+
+La repartition effective des pods, les NetworkPolicies,
+les autorisations IAM, les migrations, les rolling updates
+et la connectivite ALB restent a valider sur AWS.
+
+Les droits RBAC de deploiement restent a completer
+dans la section D.
+
+La verification de provenance du digest, l'approbation
+et la promotion de production restent a implementer
+dans la chaine de livraison.
+
+10. References des preuves locales
+-----------------------------------
+
+56c77b9fa8d8de8764ef11a73fecc11cdfc46e97b4d1af9e0d48eda7d881a536  s2-03-kubernetes-prod-workloads.txt
+725f93407c7c5120fe6dcc7573dd7c7ea065bcc6729e5942d92fec2e48fadeab  s2-03-kubernetes-prod-migration.txt
+a7a45ccc47bfabb40132be81eb3b59582175fbc4f2f36d47b070621e8c4e545b  s2-03-kubernetes-prod-config.txt
+dfbbed0ddc65c87cd187ce14bf0dd075ec877ec5a37e8643bbc84e7f2a9eb30e  s2-03-kubernetes-prod-rendering.txt
+59e871984a53c713d5d3babf0a303275ca733545c56d68d8cbe563129a0ec07b  s2-03-kubernetes-prod-network.txt
+ca4337c4a166c22c57999c25004695370c82d559f5a977c50f16bed17152b077  s2-03-kubernetes-prod-quota.txt
+6d9055f1ff51adf1a5911616d106a2453b5a180bbdf24102e6c0a4bfa07e9c41  s2-03-kubernetes-prod-regression.txt
+
+Conclusion
+----------
+
+Validation hors ligne de la section C : conforme.
+
+Validation operationnelle AWS : en attente.

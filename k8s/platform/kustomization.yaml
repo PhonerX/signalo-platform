@@ -10,5 +10,6 @@ resources:
 - rbac-prod.yaml
 - networkpolicy-pod-identity.yaml
 - networkpolicy-data.yaml
+- networkpolicy-prod-ingress.yaml
 - networkpolicy-s3.yaml
 - acceptance-test.yaml
