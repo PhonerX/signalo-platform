@@ -1,0 +1,190 @@
+S2-02 - Validation reelle du pipeline CD Signalo
+Date : 14/12/2026
+Version applicative : 1.0.0
+Environnement : test
+Region : eu-west-3
+
+1. Tracabilite de la livraison
+-----------------------------
+
+Commit du pipeline CD :
+9ff927c11943f6831919614e2c2e5097c43860f1
+
+Commit des corrections de synchronisation :
+d62576e7517a37baff4153e2dfc20d83fba3ee90
+
+Execution GitHub Actions training : 49155251677
+Tentative : 1
+
+Digest ECR :
+sha256:7e53086e994cdad7585217f80ec6ee492836c68ce68eced630340003cff8945f
+
+Mode : training
+Eligibilite production : false
+
+2. Execution CodeBuild positive
+-------------------------------
+
+Execution :
+signalo-cd-test:fc3c8943-721c-4fd3-bb7e-e15fdf037281
+
+Resultat : SUCCEEDED
+
+PASS : Autorisation de livraison.
+PASS : Rendu et validation des manifests.
+PASS : Connexion au cluster EKS prive.
+PASS : Migration PostgreSQL.
+PASS : Verification des permissions PostgreSQL.
+PASS : Deploiement web et worker.
+PASS : Recette fonctionnelle automatisee.
+
+Schema PostgreSQL : version 1.
+Migrations supplementaires appliquees : 0.
+
+Jobs Kubernetes : 3/3 termines avec succes.
+Conteneurs controles : 5/5 digests conformes.
+Deployments applicatifs : 2/2 disponibles.
+
+3. Recette fonctionnelle
+------------------------
+
+R01 PASS : Disponibilite et version.
+R02 PASS : PostgreSQL, Redis, schema et stockage.
+R03 PASS : Formulaire citoyen.
+R04 PASS : Creation du signalement.
+R05 PASS : Stockage et restitution de la photo.
+R06 PASS : Traitement asynchrone.
+R07 PASS : Consultation citoyenne.
+R08 PASS : Generation de la miniature.
+R09 PASS : Refus de l'acces agent non authentifie.
+R10 PASS : Authentification agent.
+R11 PASS : Modification du statut.
+R12 PASS : Notification Voirie.
+R13 PASS : Metriques web.
+R14 PASS : Metriques worker.
+
+Resultat : 14/14.
+
+Signalement fictif genere : SIG-URK5K6.
+
+4. Restauration des donnees
+---------------------------
+
+PASS : Restauration du snapshot S1-08.
+PASS : Reutilisation des identifiants PostgreSQL.
+PASS : Reutilisation du jeton Redis.
+PASS : Connexion PostgreSQL chiffree.
+PASS : Signalements SIG-DBNV3U et SIG-URK5K6.
+PASS : Statut in_progress et notification Voirie.
+PASS : Consultation applicative des deux signalements.
+PASS : Conservation des photos et miniatures.
+
+Photo historique : photos/SIG-DBNV3U.png
+Taille : 1949 octets
+SHA256 :
+13b76d8ec9056aff28e69bb61621cc37a2a9495cab11945856ccac2ccc63e8ba
+
+Miniature historique : thumbnails/SIG-DBNV3U.jpg
+Taille : 1828 octets
+SHA256 :
+8dd091ae21eb7479950f7e56259fef3f07ddf4f65436d5d95ea8048fe878ce27
+
+Les empreintes obtenues par restitution applicative
+correspondent aux empreintes calculees directement sur S3.
+
+Les tailles et dates de modification historiques sont
+conservees. Aucune empreinte anterieure a la suspension
+n'etait disponible pour une comparaison historique directe.
+
+5. Scenarios negatifs CodeBuild
+-------------------------------
+
+I-01 : Training sans derogation explicite.
+Execution :
+signalo-cd-test:dbd50463-2f9c-4a4a-a27e-27ef670eefce
+Resultat : FAILED.
+Motif : Parametres de livraison incompatibles.
+
+I-02 : Livraison training soumise en mode standard.
+Execution :
+signalo-cd-test:fd1b3948-f99a-46f7-a605-8a0cbd6e1136
+Resultat : FAILED.
+
+I-03 : Livraison standard issue d'une CI en echec.
+Execution :
+signalo-cd-test:841ec663-7c72-43d3-843d-97ad6ec94210
+Resultat : FAILED.
+
+Pour I-02 et I-03, le message AWS est generique.
+L'absence des descripteurs standard correspondants
+a ete confirmee independamment dans S3.
+
+Les trois refus interviennent avant la connexion
+Kubernetes et les modifications applicatives.
+
+PASS : Specifications et identifiants des workloads
+       identiques avant et apres les refus.
+
+Empreinte commune des captures Kubernetes :
+0739f3ec9906c799df3911fbd0481e10471006da29578a8e4237ec9f1237ac8e
+
+PASS : Application toujours disponible.
+PASS : PostgreSQL, Redis, schema et stockage disponibles.
+PASS : Aucun workload ni secret applicatif en production.
+
+6. Synchronisation administrative des secrets
+---------------------------------------------
+
+Correction : normalisation stricte de "5432" vers 5432.
+Les autres ports et formats invalides restent interdits.
+
+Script : scripts/sync-signalo-test-secrets.py
+
+PASS : Preparation kubeconfig avant assumption du role.
+PASS : Role de synchronisation dedie.
+PASS : Quatre sources AWS validees.
+PASS : Quatre objets Kubernetes valides.
+PASS : Quatre simulations serveur reussies.
+PASS : Aucune modification des secrets existants.
+
+Empreinte commune des metadonnees avant et apres :
+1c786b7a8e7e7dab809cc566b9c4eea2cdecb4b29809593b44d23bc668ad6504
+
+La sequence manuelle d'application a ete validee lors
+de la restauration. Le nouveau script a ete valide
+en mode simulation uniquement.
+
+7. Non-regression
+-----------------
+
+CI/CD : 14 suites, 201 scenarios reussis.
+Synchronisation : 38 controles reussis.
+Total cumule : 239 tests et controles hors ligne.
+
+8. Limites
+----------
+
+La version 1.0.0 reste non eligible a la production
+en raison des vulnerabilites bloquantes detectees.
+
+Le mode training est une adaptation pedagogique
+reservee a la recette, et non une exigence client.
+
+Le parcours standard conforme reste a valider avec
+une version applicative eligible.
+
+Les echecs de migration, de rollout et de recette
+sont couverts par les tests hors ligne, mais ne sont
+pas provoques sur l'infrastructure reelle.
+
+La presence des NetworkPolicies ne constitue pas
+a elle seule une preuve exhaustive de leur filtrage.
+
+9. Conclusion
+-------------
+
+Pipeline CD de recette valide en conditions reelles.
+Recette fonctionnelle : 14/14.
+Refus controles : 3/3.
+Restauration des donnees validee.
+Aucune promotion en production autorisee.

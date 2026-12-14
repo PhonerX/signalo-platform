@@ -97,9 +97,52 @@ après destruction a été vérifiée le 11 décembre 2026.
 La configuration Terraform de restauration a passé
 terraform validate.
 
-La restauration effective et la réutilisation des
-identifiants restent à valider lors du prochain
-redémarrage.
+La restauration effective a été validée le
+14 décembre 2026 dans le cadre de S2-02.
+
+Le snapshot S1-08, les identifiants PostgreSQL,
+le jeton Redis et les objets S3 ont été réutilisés.
+
+Les signalements historiques et leurs notifications
+ont été retrouvés. La recette automatisée a également
+créé le signalement SIG-URK5K6.
+
+Le pipeline CodeBuild a exécuté avec succès la migration,
+le déploiement et les 14 contrôles fonctionnels.
+
+## Synchronisation des secrets après restauration
+
+Depuis un environnement CloudShell VPC disposant
+d'un accès au cluster EKS privé :
+
+1. Récupérer la dernière version validée du dépôt.
+2. Vérifier la disponibilité de PostgreSQL et Redis.
+3. Vérifier la configuration Kubernetes de recette.
+4. Identifier le compte AWS et simuler la synchronisation.
+
+    ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+    python3 scripts/sync-signalo-test-secrets.py --account-id "$ACCOUNT_ID"
+
+5. Après validation des quatre simulations, appliquer
+   les secrets si nécessaire.
+
+    python3 scripts/sync-signalo-test-secrets.py --account-id "$ACCOUNT_ID" --apply
+
+6. Vérifier les quatre secrets Kubernetes et les
+   dépendances applicatives sans afficher les valeurs.
+
+Le script prépare le kubeconfig avant d'assumer le rôle
+de synchronisation restreint. Les identifiants temporaires
+et les valeurs applicatives ne sont pas enregistrés
+dans des fichiers de secrets.
+
+La simulation serveur a été validée le 14 décembre 2026.
+Le parcours --apply du nouveau script reste à valider
+lors d'une prochaine restauration. La séquence manuelle
+équivalente a déjà été exécutée avec succès.
+
+Les quatre applications de secrets sont séquentielles
+et ne constituent pas une transaction atomique.
 
 La séparation des ressources persistantes dans un
 état Terraform indépendant reste une amélioration
