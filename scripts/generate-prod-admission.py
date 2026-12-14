@@ -15,6 +15,14 @@ API = "admissionregistration.k8s.io/v1"
 
 GROUP = "signalo-deploy-prod"
 
+AUTHORIZATION_NAME = "signalo-release-authorization"
+
+PARAMETERIZED_POLICIES = {
+    "signalo-prod-deployments",
+    "signalo-prod-jobs",
+    "signalo-prod-configmaps",
+}
+
 IMAGE_PATTERN = (
     "^[0-9]{12}[.]dkr[.]ecr[.]eu-west-3"
     "[.]amazonaws[.]com/signalo@sha256:[a-f0-9]{64}$"
@@ -57,6 +65,12 @@ def policy(name, group, version, resource, checks, variables=None):
         "validations": checks,
     }
 
+    if name in PARAMETERIZED_POLICIES:
+        spec["paramKind"] = {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+        }
+
     if variables:
         spec["variables"] = variables
 
@@ -76,6 +90,13 @@ def policy(name, group, version, resource, checks, variables=None):
             "validationActions": ["Deny", "Audit"],
         },
     }
+
+    if name in PARAMETERIZED_POLICIES:
+        binding["spec"]["paramRef"] = {
+            "name": AUTHORIZATION_NAME,
+            "namespace": "prod",
+            "parameterNotFoundAction": "Deny",
+        }
 
     return [definition, binding]
 
@@ -102,6 +123,12 @@ def common_pod_checks():
         validation(
             f"{c}.image.matches({literal(IMAGE_PATTERN)})",
             "Une image ECR Signalo par digest est obligatoire.",
+        ),
+        validation(
+            "params != null && has(params.data) && "
+            "'IMAGE' in params.data && "
+            f"{c}.image == params.data['IMAGE']",
+            "L'image doit correspondre a la livraison autorisee.",
         ),
         validation(
             f"has({p}.automountServiceAccountToken) && "
@@ -519,6 +546,13 @@ def configmaps():
             "'^signalo-prod-photos-[a-z0-9]+(-[a-z0-9]+)*$') && "
             "object.data['S3_BUCKET'].size() <= 63)",
             "Un bucket de production est obligatoire.",
+        ),
+        validation(
+            "object.metadata.name != 'signalo-storage' || "
+            "(params != null && has(params.data) && "
+            "'S3_BUCKET' in params.data && "
+            "object.data['S3_BUCKET'] == params.data['S3_BUCKET'])",
+            "Le bucket doit correspondre au stockage autorise.",
         ),
     ]
 

@@ -36,6 +36,9 @@ spec:
     message: Les conteneurs ephemeres sont interdits.
   - expression: variables.container.image.matches("^[0-9]{12}[.]dkr[.]ecr[.]eu-west-3[.]amazonaws[.]com/signalo@sha256:[a-f0-9]{64}$")
     message: Une image ECR Signalo par digest est obligatoire.
+  - expression: params != null && has(params.data) && 'IMAGE' in params.data && variables.container.image
+      == params.data['IMAGE']
+    message: L'image doit correspondre a la livraison autorisee.
   - expression: has(variables.pod.automountServiceAccountToken) && !variables.pod.automountServiceAccountToken
     message: Le montage du jeton Kubernetes est interdit.
   - expression: variables.pod.priorityClassName == 'signalo-prod'
@@ -145,6 +148,9 @@ spec:
   - expression: object.metadata.name != 'signalo-worker' || (object.spec.template.metadata.labels['app.kubernetes.io/name']
       == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component'] == 'worker')
     message: Labels worker non conformes.
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
   variables:
   - name: pod
     expression: object.spec.template.spec
@@ -160,6 +166,10 @@ spec:
   validationActions:
   - Deny
   - Audit
+  paramRef:
+    name: signalo-release-authorization
+    namespace: prod
+    parameterNotFoundAction: Deny
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
@@ -196,6 +206,9 @@ spec:
     message: Les conteneurs ephemeres sont interdits.
   - expression: variables.container.image.matches("^[0-9]{12}[.]dkr[.]ecr[.]eu-west-3[.]amazonaws[.]com/signalo@sha256:[a-f0-9]{64}$")
     message: Une image ECR Signalo par digest est obligatoire.
+  - expression: params != null && has(params.data) && 'IMAGE' in params.data && variables.container.image
+      == params.data['IMAGE']
+    message: L'image doit correspondre a la livraison autorisee.
   - expression: has(variables.pod.automountServiceAccountToken) && !variables.pod.automountServiceAccountToken
     message: Le montage du jeton Kubernetes est interdit.
   - expression: variables.pod.priorityClassName == 'signalo-prod'
@@ -263,6 +276,9 @@ spec:
   - expression: object.spec.template.metadata.labels['app.kubernetes.io/name'] == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component']
       == 'migration'
     message: Les labels de migration sont obligatoires.
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
   variables:
   - name: pod
     expression: object.spec.template.spec
@@ -278,6 +294,10 @@ spec:
   validationActions:
   - Deny
   - Audit
+  paramRef:
+    name: signalo-release-authorization
+    namespace: prod
+    parameterNotFoundAction: Deny
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
@@ -369,6 +389,12 @@ spec:
       1 && object.data['S3_BUCKET'].matches('^signalo-prod-photos-[a-z0-9]+(-[a-z0-9]+)*$') && object.data['S3_BUCKET'].size()
       <= 63)
     message: Un bucket de production est obligatoire.
+  - expression: object.metadata.name != 'signalo-storage' || (params != null && has(params.data) && 'S3_BUCKET'
+      in params.data && object.data['S3_BUCKET'] == params.data['S3_BUCKET'])
+    message: Le bucket doit correspondre au stockage autorise.
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -379,6 +405,10 @@ spec:
   validationActions:
   - Deny
   - Audit
+  paramRef:
+    name: signalo-release-authorization
+    namespace: prod
+    parameterNotFoundAction: Deny
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy

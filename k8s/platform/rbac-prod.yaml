@@ -80,6 +80,11 @@ rules:
       - signalo-worker
     verbs: ["get", "patch"]
 
+  # Lecture du parametre admission, sans modification.
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["signalo-release-authorization"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

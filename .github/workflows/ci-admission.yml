@@ -124,6 +124,12 @@ jobs:
 
           kubectl apply -f k8s/platform/rbac-prod.yaml
 
+          kubectl -n prod create configmap signalo-release-authorization \
+            --from-literal=IMAGE="123456789012.dkr.ecr.eu-west-3.amazonaws.com/signalo@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" \
+            --from-literal=S3_BUCKET="signalo-prod-photos-validation" \
+            --from-literal=RELEASE_VERSION="1.1.0" \
+            --from-literal=PIPELINE_EXECUTION_ID="validation-locale"
+
           kubectl apply -f k8s/platform/admission-prod.yaml
 
           kubectl get validatingadmissionpolicies

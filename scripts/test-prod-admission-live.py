@@ -522,15 +522,128 @@ def main():
         ),
     ]
 
+    cases.extend([
+        (
+            "Digest non autorise",
+            web,
+            lambda d: container(d).update(
+                image=IMAGE_REPOSITORY + "@sha256:" + "b" * 64
+            ),
+            deployment_policy,
+            "L'image doit correspondre a la livraison autorisee.",
+        ),
+        (
+            "Compte ECR non autorise",
+            web,
+            lambda d: container(d).update(
+                image=(
+                    "999999999999.dkr.ecr.eu-west-3.amazonaws.com"
+                    "/signalo@" + DIGEST
+                )
+            ),
+            deployment_policy,
+            "L'image doit correspondre a la livraison autorisee.",
+        ),
+        (
+            "Digest de migration non autorise",
+            migration,
+            lambda d: container(d).update(
+                image=IMAGE_REPOSITORY + "@sha256:" + "c" * 64
+            ),
+            job_policy,
+            "L'image doit correspondre a la livraison autorisee.",
+        ),
+        (
+            "Bucket production non autorise",
+            storage,
+            lambda d: d["data"].update(
+                S3_BUCKET="signalo-prod-photos-autre"
+            ),
+            "signalo-prod-configmaps",
+            "Le bucket doit correspondre au stockage autorise.",
+        ),
+    ])
+
     for case in cases:
 
         rejected(*case)
 
+    print()
+    print("=== Protection du parametre admission ===")
+
+    for verb in ("patch", "update", "delete"):
+
+        result = kubectl(
+            [
+                "auth", "can-i", verb,
+                "configmaps/signalo-release-authorization",
+                "-n", "prod",
+            ],
+            impersonate=True,
+        )
+
+        assert result.returncode == 1
+        assert result.stdout.strip() == "no"
+
+        print("PASS: Modification du parametre interdite:", verb)
+
+    # Suppression exclusivement sur le cluster kind de validation.
+    require_success(
+        kubectl([
+            "-n", "prod",
+            "delete", "configmap",
+            "signalo-release-authorization",
+        ])
+    )
+
+    deadline = time.monotonic() + 30
+
+    while time.monotonic() < deadline:
+
+        result = dry_run(web)
+
+        output = result.stdout + result.stderr
+
+        if (
+            result.returncode != 0
+            and deployment_policy in output
+            and "param" in output.lower()
+        ):
+            break
+
+        time.sleep(2)
+
+    else:
+
+        raise AssertionError(
+            "Refus sans parametre admission non confirme"
+        )
+
+    print("PASS: Absence de parametre admission bloquante")
+
+    forbidden = copy.deepcopy(config)
+
+    forbidden["metadata"]["name"] = (
+        "signalo-release-authorization"
+    )
+
+    result = dry_run(forbidden)
+
+    output = result.stdout + result.stderr
+
+    assert result.returncode != 0
+    assert "signalo-prod-configmaps" in output
+    assert "param" in output.lower()
+
+    print(
+        "PASS: Creation du parametre par le deployeur interdite"
+    )
+
     print("\n=== Resultats ===")
 
     print(f"Requetes autorisees : {len(resources)}")
-    print(f"Requetes refusees : {len(cases)}")
-    print(f"Total des scenarios : {len(resources) + len(cases)}")
+    print(f"Requetes refusees : {len(cases) + 2}")
+    print(f"Total des scenarios : {len(resources) + len(cases) + 2}")
 
     print("SUCCESS: Admission Kubernetes production validee")
 
