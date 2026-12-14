@@ -1,0 +1,92 @@
+SIGNALO — S2-03
+Validation hors ligne de l'initialisation de production
+Date : 14/12/2026
+
+=== Creation des roles PostgreSQL ===
+Source : s2-03-postgres-init-offline.txt
+
+PASS: PostgreSQL local disponible
+PASS: Deux comptes conformes
+PASS: Deuxieme execution sans modification des mots de passe
+PASS: signalo_app SUPERUSER refuse
+PASS: signalo_app CREATEDB refuse
+PASS: signalo_app CREATEROLE refuse
+PASS: signalo_app REPLICATION refuse
+PASS: signalo_app BYPASSRLS refuse
+PASS: signalo_migrate SUPERUSER refuse
+PASS: signalo_migrate CREATEDB refuse
+PASS: signalo_migrate CREATEROLE refuse
+PASS: signalo_migrate REPLICATION refuse
+PASS: signalo_migrate BYPASSRLS refuse
+PASS: Compte NOLOGIN refuse
+PASS: Appartenance non autorisee refusee
+PASS: Separation des privileges du schema
+PASS: Identifiants existants preserves
+SUCCESS: Initialisation PostgreSQL validee localement
+
+=== Integration PostgreSQL et SCRAM ===
+Source : s2-03-postgres-credentials-scram.txt
+
+PASS: PostgreSQL disponible
+PASS: Toutes les connexions TCP exigent SCRAM
+PASS: Mot de passe correct accepte
+PASS: Mot de passe incorrect refuse
+SUCCESS: Authentification SCRAM effective
+Ran 11 tests in 0.388s
+OK
+Ran 36 tests in 0.096s
+OK
+SUCCESS: Adaptateur PostgreSQL valide localement
+
+=== Contexte d'execution production ===
+Source : s2-03-credential-runtime-offline.txt
+
+Ran 13 tests in 0.012s
+OK
+Ran 72 tests in 0.168s
+OK
+SUCCESS: Executable valide hors ligne
+
+=== Synchronisation des secrets ===
+Source : s2-03-secret-sync-regression.txt
+
+Ran 119 tests in 0.072s
+OK
+
+=== Autorisations PostgreSQL ===
+Source : s2-03-postgres-permissions-sqlstate.txt
+
+PASS: PostgreSQL local disponible
+PASS: Initialisation sans table existante
+PASS: Creation des tables par le compte migration
+PASS: INSERT UPDATE SELECT autorises
+PASS: Donnees applicatives conformes
+PASS: Creation de table interdite (SQLSTATE 42501)
+PASS: Suppression de donnees interdite (SQLSTATE 42501)
+PASS: TRUNCATE interdit (SQLSTATE 42501)
+PASS: Modification du schema interdite (SQLSTATE 42501)
+PASS: INSERT schema_version interdit (SQLSTATE 42501)
+PASS: UPDATE schema_version interdit (SQLSTATE 42501)
+PASS: DELETE schema_version interdit (SQLSTATE 42501)
+PASS: TRUNCATE schema_version interdit (SQLSTATE 42501)
+PASS: Permissions schema_version conformes
+PASS: INSERT schema_version interdit (SQLSTATE 42501)
+PASS: UPDATE schema_version interdit (SQLSTATE 42501)
+PASS: DELETE schema_version interdit (SQLSTATE 42501)
+PASS: TRUNCATE schema_version interdit (SQLSTATE 42501)
+PASS: Permissions schema_version conformes
+PASS: Protection conservee apres reexecution
+PASS: INSERT schema_version interdit (SQLSTATE 42501)
+PASS: UPDATE schema_version interdit (SQLSTATE 42501)
+PASS: DELETE schema_version interdit (SQLSTATE 42501)
+PASS: TRUNCATE schema_version interdit (SQLSTATE 42501)
+PASS: Permissions schema_version conformes
+PASS: Privileges des nouvelles tables conformes
+PASS: Donnees conservees
+SUCCESS: Permissions PostgreSQL validees localement
+
+=== Synthese ===
+Tests Python distincts : 215 reussis.
+Tests negatifs SQLSTATE 42501 : 16 reussis.
+Permissions et integrite des donnees : conformes.
+Validation operationnelle AWS : en attente.

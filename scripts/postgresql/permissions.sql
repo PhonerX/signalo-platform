@@ -36,4 +36,23 @@ IN SCHEMA public
 GRANT USAGE, SELECT ON SEQUENCES
 TO signalo_app;
 
+-- Maintenir la protection du suivi des migrations
+-- lors d'une nouvelle execution de ce script.
+
+DO $$
+BEGIN
+    IF to_regclass('public.schema_version') IS NOT NULL THEN
+
+        REVOKE INSERT, UPDATE, DELETE, TRUNCATE
+        ON TABLE public.schema_version
+        FROM signalo_app;
+
+        GRANT SELECT
+        ON TABLE public.schema_version
+        TO signalo_app;
+
+    END IF;
+END
+$$;
+
 COMMIT;
