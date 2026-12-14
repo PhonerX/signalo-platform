@@ -4,18 +4,35 @@ metadata:
   name: signalo-deployer
   namespace: prod
 rules:
+  # Lecture des deployments pour le suivi des livraisons.
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    verbs: ["get", "list", "watch", "create", "update", "patch"]
+    verbs: ["get", "list", "watch"]
 
+  # Creation initiale des deployments.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["create"]
+
+  # Modification limitee aux workloads Signalo.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames:
+      - signalo-web
+      - signalo-worker
+    verbs: ["update", "patch"]
+
+  # Suivi des rolling updates.
   - apiGroups: ["apps"]
     resources: ["replicasets"]
     verbs: ["get", "list", "watch"]
 
+  # Creation et suivi des jobs de livraison.
   - apiGroups: ["batch"]
     resources: ["jobs"]
     verbs: ["get", "list", "watch", "create"]
 
+  # Diagnostic des workloads et services.
   - apiGroups: [""]
     resources: ["pods", "services", "events"]
     verbs: ["get", "list", "watch"]
@@ -23,6 +40,45 @@ rules:
   - apiGroups: [""]
     resources: ["pods/log"]
     verbs: ["get"]
+
+  # Creation initiale des services.
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create"]
+
+  # Modification des services applicatifs uniquement.
+  - apiGroups: [""]
+    resources: ["services"]
+    resourceNames:
+      - signalo-web
+      - signalo-worker
+    verbs: ["patch"]
+
+  # Creation initiale des ConfigMaps applicatives.
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create"]
+
+  # Exclure notamment le certificat CA RDS.
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - signalo-config
+      - signalo-storage
+    verbs: ["get", "patch"]
+
+  # Creation initiale des budgets de disruption.
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["create"]
+
+  # Modification des budgets applicatifs uniquement.
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    resourceNames:
+      - signalo-web
+      - signalo-worker
+    verbs: ["get", "patch"]
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1

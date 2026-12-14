@@ -8,6 +8,7 @@ resources:
 - prod.yaml
 - rbac-test.yaml
 - rbac-prod.yaml
+- admission-prod.yaml
 - networkpolicy-pod-identity.yaml
 - networkpolicy-data.yaml
 - networkpolicy-prod-ingress.yaml

@@ -1,0 +1,150 @@
+name: CI - Admission Kubernetes
+
+on:
+  push:
+    branches:
+      - main
+      - validation/prod-admission
+    paths:
+      - 'k8s/**'
+      - 'scripts/generate-prod-admission.py'
+      - 'scripts/render-signalo-prod.sh'
+      - 'scripts/test-prod-admission-live.py'
+      - '.github/workflows/ci-admission.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'k8s/**'
+      - 'scripts/generate-prod-admission.py'
+      - 'scripts/render-signalo-prod.sh'
+      - 'scripts/test-prod-admission-live.py'
+      - '.github/workflows/ci-admission.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-admission-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  admission:
+    name: Validation admission Kubernetes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      KIND_VERSION: v0.32.0
+      KIND_EXPERIMENTAL_PROVIDER: docker
+      KUBECONFIG: ${{ runner.temp }}/signalo-admission-kubeconfig
+      NODE_IMAGE: kindest/node:v1.36.1@sha256:3489c7674813ba5d8b1a9977baea8a6e553784dab7b84759d1014dbd78f7ebd5
+
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Installer les outils verifies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TOOLS="$RUNNER_TEMP/signalo-tools"
+
+          mkdir -p "$TOOLS"
+
+          cd "$TOOLS"
+
+          BASE="https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION"
+
+          curl -fsSL "$BASE/kind-linux-amd64" -o kind
+          curl -fsSL "$BASE/kind-linux-amd64.sha256sum" -o kind.sha256sum
+
+          EXPECTED="$(awk '{print $1}' kind.sha256sum)"
+
+          printf '%s  kind\n' "$EXPECTED" | sha256sum --check
+
+          KUBECTL_VERSION="v1.36.1"
+
+          BASE="https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64"
+
+          curl -fsSL "$BASE/kubectl" -o kubectl
+          curl -fsSL "$BASE/kubectl.sha256" -o kubectl.sha256
+
+          printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum --check
+
+          chmod 755 kind kubectl
+
+          echo "$TOOLS" >> "$GITHUB_PATH"
+
+          python3 -m venv "$RUNNER_TEMP/signalo-python"
+
+          "$RUNNER_TEMP/signalo-python/bin/pip" install \
+            "PyYAML==6.0.2"
+
+          echo "$RUNNER_TEMP/signalo-python/bin" >> "$GITHUB_PATH"
+
+      - name: Verifier les manifests generes
+        run: |
+          kind version
+          kubectl version --client
+
+          python3 scripts/generate-prod-admission.py --check
+
+          kubectl kustomize k8s/platform > /dev/null
+
+      - name: Creer le cluster local
+        run: |
+          kind create cluster \
+            --name signalo-admission \
+            --image "$NODE_IMAGE" \
+            --kubeconfig "$KUBECONFIG" \
+            --wait 180s
+
+          test "$(kubectl config current-context)" \
+            = "kind-signalo-admission"
+
+          kubectl get nodes
+
+          kubectl api-resources \
+            --api-group=admissionregistration.k8s.io
+
+      - name: Installer les ressources de validation
+        run: |
+          test "$(kubectl config current-context)" \
+            = "kind-signalo-admission"
+
+          kubectl create namespace prod
+
+          kubectl apply -f k8s/platform/priorities.yaml
+
+          kubectl apply -f k8s/platform/rbac-prod.yaml
+
+          kubectl apply -f k8s/platform/admission-prod.yaml
+
+          kubectl get validatingadmissionpolicies
+
+          kubectl get validatingadmissionpolicybindings
+
+      - name: Executer les tests admission
+        run: |
+          python3 scripts/test-prod-admission-live.py
+
+      - name: Identifier les preuves
+        if: always()
+        run: |
+          echo "Commit: $GITHUB_SHA"
+          echo "Execution: $GITHUB_RUN_ID"
+          echo "Tentative: $GITHUB_RUN_ATTEMPT"
+
+      - name: Supprimer le cluster temporaire
+        if: always()
+        run: |
+          if command -v kind >/dev/null 2>&1; then
+            kind delete cluster \
+              --name signalo-admission \
+              --kubeconfig "$KUBECONFIG"
+          fi

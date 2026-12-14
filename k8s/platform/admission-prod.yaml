@@ -1,0 +1,427 @@
+# Fichier genere par scripts/generate-prod-admission.py
+# Ne pas modifier manuellement.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: signalo-prod-deployments
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: prod
+    resourceRules:
+    - apiGroups:
+      - apps
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - deployments
+      scope: Namespaced
+  matchConditions:
+  - name: identite-deploiement-production
+    expression: '"signalo-deploy-prod" in request.userInfo.groups'
+  validations:
+  - expression: variables.pod.containers.size() == 1
+    message: Un seul conteneur applicatif est autorise.
+  - expression: '!has(variables.pod.initContainers) || variables.pod.initContainers.size() == 0'
+    message: Les initContainers sont interdits.
+  - expression: '!has(variables.pod.ephemeralContainers) || variables.pod.ephemeralContainers.size() ==
+      0'
+    message: Les conteneurs ephemeres sont interdits.
+  - expression: variables.container.image.matches("^[0-9]{12}[.]dkr[.]ecr[.]eu-west-3[.]amazonaws[.]com/signalo@sha256:[a-f0-9]{64}$")
+    message: Une image ECR Signalo par digest est obligatoire.
+  - expression: has(variables.pod.automountServiceAccountToken) && !variables.pod.automountServiceAccountToken
+    message: Le montage du jeton Kubernetes est interdit.
+  - expression: variables.pod.priorityClassName == 'signalo-prod'
+    message: La priorite production est obligatoire.
+  - expression: (!has(variables.pod.hostNetwork) || !variables.pod.hostNetwork) && (!has(variables.pod.hostPID)
+      || !variables.pod.hostPID) && (!has(variables.pod.hostIPC) || !variables.pod.hostIPC)
+    message: Les namespaces de l'hote sont interdits.
+  - expression: '!has(variables.pod.nodeName) || variables.pod.nodeName == '''''
+    message: La selection directe d'un noeud est interdite.
+  - expression: has(variables.pod.securityContext) && variables.pod.securityContext.runAsNonRoot && variables.pod.securityContext.runAsUser
+      == 10001 && variables.pod.securityContext.runAsGroup == 10001 && variables.pod.securityContext.fsGroup
+      == 10001 && variables.pod.securityContext.seccompProfile.type == 'RuntimeDefault'
+    message: Le contexte de securite du pod est obligatoire.
+  - expression: has(variables.container.securityContext) && !variables.container.securityContext.allowPrivilegeEscalation
+      && variables.container.securityContext.readOnlyRootFilesystem && (!has(variables.container.securityContext.privileged)
+      || !variables.container.securityContext.privileged)
+    message: Le contexte de securite du conteneur est obligatoire.
+  - expression: variables.container.securityContext.capabilities.drop == ['ALL'] && (!has(variables.container.securityContext.capabilities.add)
+      || variables.container.securityContext.capabilities.add.size() == 0)
+    message: Les capacites Linux supplementaires sont interdites.
+  - expression: (!has(variables.container.securityContext.runAsUser) || variables.container.securityContext.runAsUser
+      == 10001) && (!has(variables.container.securityContext.runAsGroup) || variables.container.securityContext.runAsGroup
+      == 10001) && (!has(variables.container.securityContext.runAsNonRoot) || variables.container.securityContext.runAsNonRoot)
+    message: Le conteneur ne doit pas modifier l'identite du pod.
+  - expression: '!has(variables.container.args) || variables.container.args.size() == 0'
+    message: Les arguments supplementaires sont interdits.
+  - expression: '!has(variables.container.lifecycle)'
+    message: Les hooks de cycle de vie sont interdits.
+  - expression: '!has(variables.container.stdin) || !variables.container.stdin'
+    message: Le mode interactif est interdit.
+  - expression: '!has(variables.container.tty) || !variables.container.tty'
+    message: Le terminal interactif est interdit.
+  - expression: has(variables.pod.volumes) && variables.pod.volumes.size() == 2 && variables.pod.volumes.exists_one(v,
+      v.name == 'rds-ca' && has(v.configMap) && v.configMap.name == 'signalo-rds-ca') && variables.pod.volumes.exists_one(v,
+      v.name == 'tmp' && has(v.emptyDir))
+    message: Seuls les volumes RDS CA et temporaires sont autorises.
+  - expression: variables.container.volumeMounts.size() == 2 && variables.container.volumeMounts.exists_one(m,
+      m.name == 'rds-ca' && m.mountPath == '/etc/ssl/certs/rds-global-bundle.pem' && m.subPath == 'rds-global-bundle.pem'
+      && has(m.readOnly) && m.readOnly && !has(m.subPathExpr)) && variables.container.volumeMounts.exists_one(m,
+      m.name == 'tmp' && m.mountPath == '/tmp' && !has(m.subPath) && !has(m.subPathExpr))
+    message: Les montages de volumes doivent rester conformes.
+  - expression: '!has(variables.container.volumeDevices) || variables.container.volumeDevices.size() ==
+      0'
+    message: Les peripheriques de stockage sont interdits.
+  - expression: has(variables.container.startupProbe) && has(variables.container.startupProbe.httpGet)
+      && !has(variables.container.startupProbe.exec) && !has(variables.container.startupProbe.tcpSocket)
+      && !has(variables.container.startupProbe.grpc) && (!has(variables.container.startupProbe.httpGet.host)
+      || variables.container.startupProbe.httpGet.host == '')
+    message: Les sondes applicatives HTTP sont obligatoires.
+  - expression: has(variables.container.readinessProbe) && has(variables.container.readinessProbe.httpGet)
+      && !has(variables.container.readinessProbe.exec) && !has(variables.container.readinessProbe.tcpSocket)
+      && !has(variables.container.readinessProbe.grpc) && (!has(variables.container.readinessProbe.httpGet.host)
+      || variables.container.readinessProbe.httpGet.host == '')
+    message: Les sondes applicatives HTTP sont obligatoires.
+  - expression: has(variables.container.livenessProbe) && has(variables.container.livenessProbe.httpGet)
+      && !has(variables.container.livenessProbe.exec) && !has(variables.container.livenessProbe.tcpSocket)
+      && !has(variables.container.livenessProbe.grpc) && (!has(variables.container.livenessProbe.httpGet.host)
+      || variables.container.livenessProbe.httpGet.host == '')
+    message: Les sondes applicatives HTTP sont obligatoires.
+  - expression: object.metadata.name in ['signalo-web', 'signalo-worker']
+    message: Deployment de production non autorise.
+  - expression: object.spec.replicas == 2
+    message: Deux replicas sont obligatoires.
+  - expression: object.spec.strategy.type == 'RollingUpdate' && object.spec.strategy.rollingUpdate.maxSurge
+      == 1 && object.spec.strategy.rollingUpdate.maxUnavailable == 0
+    message: La strategie RollingUpdate doit rester conforme.
+  - expression: has(variables.container.envFrom) && variables.container.envFrom.size() == 2 && variables.container.envFrom.all(e,
+      has(e.configMapRef) && !has(e.secretRef) && (!has(e.prefix) || e.prefix == '') && (!has(e.configMapRef.optional)
+      || !e.configMapRef.optional)) && variables.container.envFrom.exists_one(e, e.configMapRef.name ==
+      'signalo-config') && variables.container.envFrom.exists_one(e, e.configMapRef.name == 'signalo-storage')
+    message: Les ConfigMaps applicatives autorisees sont obligatoires.
+  - expression: object.metadata.name != 'signalo-web' || (variables.pod.serviceAccountName == 'signalo-web'
+      && variables.container.name == 'web' && (!has(variables.container.command) || variables.container.command.size()
+      == 0))
+    message: Identite ou commande web non autorisee.
+  - expression: object.metadata.name != 'signalo-web' || (has(variables.container.env) && variables.container.env.size()
+      == 3 && variables.container.env.exists_one(e, e.name == "DATABASE_URL" && !has(e.value) && has(e.valueFrom)
+      && has(e.valueFrom.secretKeyRef) && e.valueFrom.secretKeyRef.name == "db-app" && e.valueFrom.secretKeyRef.key
+      == "DATABASE_URL" && (!has(e.valueFrom.secretKeyRef.optional) || !e.valueFrom.secretKeyRef.optional)
+      && !has(e.valueFrom.configMapKeyRef) && !has(e.valueFrom.fieldRef) && !has(e.valueFrom.resourceFieldRef))
+      && variables.container.env.exists_one(e, e.name == "REDIS_URL" && !has(e.value) && has(e.valueFrom)
+      && has(e.valueFrom.secretKeyRef) && e.valueFrom.secretKeyRef.name == "redis" && e.valueFrom.secretKeyRef.key
+      == "REDIS_URL" && (!has(e.valueFrom.secretKeyRef.optional) || !e.valueFrom.secretKeyRef.optional)
+      && !has(e.valueFrom.configMapKeyRef) && !has(e.valueFrom.fieldRef) && !has(e.valueFrom.resourceFieldRef))
+      && variables.container.env.exists_one(e, e.name == "AGENT_PASSWORD" && !has(e.value) && has(e.valueFrom)
+      && has(e.valueFrom.secretKeyRef) && e.valueFrom.secretKeyRef.name == "agent-password" && e.valueFrom.secretKeyRef.key
+      == "AGENT_PASSWORD" && (!has(e.valueFrom.secretKeyRef.optional) || !e.valueFrom.secretKeyRef.optional)
+      && !has(e.valueFrom.configMapKeyRef) && !has(e.valueFrom.fieldRef) && !has(e.valueFrom.resourceFieldRef)))
+    message: References de secrets web non autorisees.
+  - expression: object.metadata.name != 'signalo-web' || (object.spec.template.metadata.labels['app.kubernetes.io/name']
+      == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component'] == 'web')
+    message: Labels web non conformes.
+  - expression: object.metadata.name != 'signalo-worker' || (variables.pod.serviceAccountName == 'signalo-worker'
+      && variables.container.name == 'worker' && variables.container.command == ['python', '-m', 'signalo',
+      'worker'])
+    message: Identite ou commande worker non autorisee.
+  - expression: object.metadata.name != 'signalo-worker' || (has(variables.container.env) && variables.container.env.size()
+      == 2 && variables.container.env.exists_one(e, e.name == "DATABASE_URL" && !has(e.value) && has(e.valueFrom)
+      && has(e.valueFrom.secretKeyRef) && e.valueFrom.secretKeyRef.name == "db-app" && e.valueFrom.secretKeyRef.key
+      == "DATABASE_URL" && (!has(e.valueFrom.secretKeyRef.optional) || !e.valueFrom.secretKeyRef.optional)
+      && !has(e.valueFrom.configMapKeyRef) && !has(e.valueFrom.fieldRef) && !has(e.valueFrom.resourceFieldRef))
+      && variables.container.env.exists_one(e, e.name == "REDIS_URL" && !has(e.value) && has(e.valueFrom)
+      && has(e.valueFrom.secretKeyRef) && e.valueFrom.secretKeyRef.name == "redis" && e.valueFrom.secretKeyRef.key
+      == "REDIS_URL" && (!has(e.valueFrom.secretKeyRef.optional) || !e.valueFrom.secretKeyRef.optional)
+      && !has(e.valueFrom.configMapKeyRef) && !has(e.valueFrom.fieldRef) && !has(e.valueFrom.resourceFieldRef)))
+    message: References de secrets worker non autorisees.
+  - expression: object.metadata.name != 'signalo-worker' || (object.spec.template.metadata.labels['app.kubernetes.io/name']
+      == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component'] == 'worker')
+    message: Labels worker non conformes.
+  variables:
+  - name: pod
+    expression: object.spec.template.spec
+  - name: container
+    expression: variables.pod.containers[0]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: signalo-prod-deployments
+spec:
+  policyName: signalo-prod-deployments
+  validationActions:
+  - Deny
+  - Audit
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: signalo-prod-jobs
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: prod
+    resourceRules:
+    - apiGroups:
+      - batch
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - jobs
+      scope: Namespaced
+  matchConditions:
+  - name: identite-deploiement-production
+    expression: '"signalo-deploy-prod" in request.userInfo.groups'
+  validations:
+  - expression: variables.pod.containers.size() == 1
+    message: Un seul conteneur applicatif est autorise.
+  - expression: '!has(variables.pod.initContainers) || variables.pod.initContainers.size() == 0'
+    message: Les initContainers sont interdits.
+  - expression: '!has(variables.pod.ephemeralContainers) || variables.pod.ephemeralContainers.size() ==
+      0'
+    message: Les conteneurs ephemeres sont interdits.
+  - expression: variables.container.image.matches("^[0-9]{12}[.]dkr[.]ecr[.]eu-west-3[.]amazonaws[.]com/signalo@sha256:[a-f0-9]{64}$")
+    message: Une image ECR Signalo par digest est obligatoire.
+  - expression: has(variables.pod.automountServiceAccountToken) && !variables.pod.automountServiceAccountToken
+    message: Le montage du jeton Kubernetes est interdit.
+  - expression: variables.pod.priorityClassName == 'signalo-prod'
+    message: La priorite production est obligatoire.
+  - expression: (!has(variables.pod.hostNetwork) || !variables.pod.hostNetwork) && (!has(variables.pod.hostPID)
+      || !variables.pod.hostPID) && (!has(variables.pod.hostIPC) || !variables.pod.hostIPC)
+    message: Les namespaces de l'hote sont interdits.
+  - expression: '!has(variables.pod.nodeName) || variables.pod.nodeName == '''''
+    message: La selection directe d'un noeud est interdite.
+  - expression: has(variables.pod.securityContext) && variables.pod.securityContext.runAsNonRoot && variables.pod.securityContext.runAsUser
+      == 10001 && variables.pod.securityContext.runAsGroup == 10001 && variables.pod.securityContext.fsGroup
+      == 10001 && variables.pod.securityContext.seccompProfile.type == 'RuntimeDefault'
+    message: Le contexte de securite du pod est obligatoire.
+  - expression: has(variables.container.securityContext) && !variables.container.securityContext.allowPrivilegeEscalation
+      && variables.container.securityContext.readOnlyRootFilesystem && (!has(variables.container.securityContext.privileged)
+      || !variables.container.securityContext.privileged)
+    message: Le contexte de securite du conteneur est obligatoire.
+  - expression: variables.container.securityContext.capabilities.drop == ['ALL'] && (!has(variables.container.securityContext.capabilities.add)
+      || variables.container.securityContext.capabilities.add.size() == 0)
+    message: Les capacites Linux supplementaires sont interdites.
+  - expression: (!has(variables.container.securityContext.runAsUser) || variables.container.securityContext.runAsUser
+      == 10001) && (!has(variables.container.securityContext.runAsGroup) || variables.container.securityContext.runAsGroup
+      == 10001) && (!has(variables.container.securityContext.runAsNonRoot) || variables.container.securityContext.runAsNonRoot)
+    message: Le conteneur ne doit pas modifier l'identite du pod.
+  - expression: '!has(variables.container.args) || variables.container.args.size() == 0'
+    message: Les arguments supplementaires sont interdits.
+  - expression: '!has(variables.container.lifecycle)'
+    message: Les hooks de cycle de vie sont interdits.
+  - expression: '!has(variables.container.stdin) || !variables.container.stdin'
+    message: Le mode interactif est interdit.
+  - expression: '!has(variables.container.tty) || !variables.container.tty'
+    message: Le terminal interactif est interdit.
+  - expression: has(variables.pod.volumes) && variables.pod.volumes.size() == 2 && variables.pod.volumes.exists_one(v,
+      v.name == 'rds-ca' && has(v.configMap) && v.configMap.name == 'signalo-rds-ca') && variables.pod.volumes.exists_one(v,
+      v.name == 'tmp' && has(v.emptyDir))
+    message: Seuls les volumes RDS CA et temporaires sont autorises.
+  - expression: variables.container.volumeMounts.size() == 2 && variables.container.volumeMounts.exists_one(m,
+      m.name == 'rds-ca' && m.mountPath == '/etc/ssl/certs/rds-global-bundle.pem' && m.subPath == 'rds-global-bundle.pem'
+      && has(m.readOnly) && m.readOnly && !has(m.subPathExpr)) && variables.container.volumeMounts.exists_one(m,
+      m.name == 'tmp' && m.mountPath == '/tmp' && !has(m.subPath) && !has(m.subPathExpr))
+    message: Les montages de volumes doivent rester conformes.
+  - expression: '!has(variables.container.volumeDevices) || variables.container.volumeDevices.size() ==
+      0'
+    message: Les peripheriques de stockage sont interdits.
+  - expression: object.metadata.name.matches('^signalo-migrate(-[a-z0-9-]+)?$')
+    message: Seuls les jobs de migration sont autorises.
+  - expression: object.spec.completions == 1 && object.spec.parallelism == 1 && object.spec.backoffLimit
+      == 0 && object.spec.activeDeadlineSeconds == 300
+    message: Les parametres de migration doivent rester conformes.
+  - expression: variables.pod.serviceAccountName == 'signalo-migrate' && variables.pod.restartPolicy ==
+      'Never' && variables.container.name == 'migrate' && variables.container.command == ['python', '-m',
+      'signalo', 'migrate']
+    message: Identite ou commande de migration non autorisee.
+  - expression: has(variables.container.env) && variables.container.env.size() == 1 && variables.container.env.exists_one(e,
+      e.name == "DATABASE_URL" && !has(e.value) && has(e.valueFrom) && has(e.valueFrom.secretKeyRef) &&
+      e.valueFrom.secretKeyRef.name == "db-migrate" && e.valueFrom.secretKeyRef.key == "DATABASE_URL"
+      && (!has(e.valueFrom.secretKeyRef.optional) || !e.valueFrom.secretKeyRef.optional) && !has(e.valueFrom.configMapKeyRef)
+      && !has(e.valueFrom.fieldRef) && !has(e.valueFrom.resourceFieldRef))
+    message: Seul le secret PostgreSQL de migration est autorise.
+  - expression: '!has(variables.container.envFrom) || variables.container.envFrom.size() == 0'
+    message: Les sources envFrom sont interdites pour la migration.
+  - expression: '!has(variables.container.startupProbe) && !has(variables.container.livenessProbe) &&
+      !has(variables.container.readinessProbe)'
+    message: Les sondes supplementaires sont interdites.
+  - expression: object.spec.template.metadata.labels['app.kubernetes.io/name'] == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component']
+      == 'migration'
+    message: Les labels de migration sont obligatoires.
+  variables:
+  - name: pod
+    expression: object.spec.template.spec
+  - name: container
+    expression: variables.pod.containers[0]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: signalo-prod-jobs
+spec:
+  policyName: signalo-prod-jobs
+  validationActions:
+  - Deny
+  - Audit
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: signalo-prod-services
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: prod
+    resourceRules:
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - services
+      scope: Namespaced
+  matchConditions:
+  - name: identite-deploiement-production
+    expression: '"signalo-deploy-prod" in request.userInfo.groups'
+  validations:
+  - expression: object.metadata.name in ['signalo-web', 'signalo-worker']
+    message: Service de production non autorise.
+  - expression: object.spec.type == 'ClusterIP' && (!has(object.spec.externalIPs) || object.spec.externalIPs.size()
+      == 0) && !has(object.spec.externalName)
+    message: Seuls les services internes ClusterIP sont autorises.
+  - expression: object.spec.ports.size() == 1
+    message: Un seul port de service est autorise.
+  - expression: object.metadata.name != 'signalo-web' || (object.spec.selector.size() == 2 && object.spec.selector['app.kubernetes.io/name']
+      == 'signalo' && object.spec.selector['app.kubernetes.io/component'] == 'web' && object.spec.ports[0].protocol
+      == 'TCP' && object.spec.ports[0].port == 8000 && object.spec.ports[0].targetPort == 'http')
+    message: Configuration du service web non conforme.
+  - expression: object.metadata.name != 'signalo-worker' || (object.spec.selector.size() == 2 && object.spec.selector['app.kubernetes.io/name']
+      == 'signalo' && object.spec.selector['app.kubernetes.io/component'] == 'worker' && object.spec.ports[0].protocol
+      == 'TCP' && object.spec.ports[0].port == 9101 && object.spec.ports[0].targetPort == 'metrics')
+    message: Configuration du service worker non conforme.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: signalo-prod-services
+spec:
+  policyName: signalo-prod-services
+  validationActions:
+  - Deny
+  - Audit
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: signalo-prod-configmaps
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: prod
+    resourceRules:
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - configmaps
+      scope: Namespaced
+  matchConditions:
+  - name: identite-deploiement-production
+    expression: '"signalo-deploy-prod" in request.userInfo.groups'
+  validations:
+  - expression: object.metadata.name in ['signalo-config', 'signalo-storage']
+    message: ConfigMap de production non autorisee.
+  - expression: '!has(object.binaryData) || object.binaryData.size() == 0'
+    message: Les donnees binaires sont interdites.
+  - expression: 'object.metadata.name != ''signalo-config'' || (has(object.data) && object.data == {"SIGNALO_ENV":
+      "prod", "STORAGE_BACKEND": "s3", "AWS_REGION": "eu-west-3", "MAX_PHOTO_MB": "8", "LOG_LEVEL": "INFO",
+      "WORKER_METRICS_PORT": "9101"})'
+    message: La configuration applicative doit rester conforme.
+  - expression: object.metadata.name != 'signalo-storage' || (has(object.data) && object.data.size() ==
+      1 && object.data['S3_BUCKET'].matches('^signalo-prod-photos-[a-z0-9]+(-[a-z0-9]+)*$') && object.data['S3_BUCKET'].size()
+      <= 63)
+    message: Un bucket de production est obligatoire.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: signalo-prod-configmaps
+spec:
+  policyName: signalo-prod-configmaps
+  validationActions:
+  - Deny
+  - Audit
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: signalo-prod-pdb
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: prod
+    resourceRules:
+    - apiGroups:
+      - policy
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - poddisruptionbudgets
+      scope: Namespaced
+  matchConditions:
+  - name: identite-deploiement-production
+    expression: '"signalo-deploy-prod" in request.userInfo.groups'
+  validations:
+  - expression: object.metadata.name in ['signalo-web', 'signalo-worker']
+    message: Budget de disruption non autorise.
+  - expression: has(object.spec.minAvailable) && object.spec.minAvailable == 1 && !has(object.spec.maxUnavailable)
+    message: Un replica disponible est obligatoire.
+  - expression: object.spec.selector.matchLabels.size() == 2 && object.spec.selector.matchLabels['app.kubernetes.io/name']
+      == 'signalo' && object.metadata.name == 'signalo-' + object.spec.selector.matchLabels['app.kubernetes.io/component']
+      && (!has(object.spec.selector.matchExpressions) || object.spec.selector.matchExpressions.size()
+      == 0)
+    message: Le budget doit cibler le workload autorise.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: signalo-prod-pdb
+spec:
+  policyName: signalo-prod-pdb
+  validationActions:
+  - Deny
+  - Audit
