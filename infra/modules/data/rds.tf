@@ -48,11 +48,31 @@ resource "aws_db_instance" "postgres" {
   auto_minor_version_upgrade  = true
   allow_major_version_upgrade = false
 
-  deletion_protection = var.environment == "prod"
+  deletion_protection = (
+    var.environment == "prod" &&
+    !var.rds_prod_suspension_mode
+  )
   skip_final_snapshot = var.environment == "test"
 
-  final_snapshot_identifier = var.environment == "prod" ? "signalo-prod-postgres-final" : null
-  delete_automated_backups  = var.environment == "test"
+  final_snapshot_identifier = var.environment == "prod" ? coalesce(
+    var.rds_final_snapshot_identifier,
+    "signalo-prod-postgres-final"
+  ) : null
+  delete_automated_backups = var.environment == "test"
+
+  lifecycle {
+    precondition {
+      condition = (
+        !var.rds_prod_suspension_mode ||
+        (
+          var.environment == "prod" &&
+          var.rds_final_snapshot_identifier != null
+        )
+      )
+
+      error_message = "La suspension RDS exige la production et un snapshot final explicite."
+    }
+  }
 
   tags = {
     Name = "signalo-${var.environment}-postgres"

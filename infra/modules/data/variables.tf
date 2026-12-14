@@ -149,7 +149,57 @@ variable "secret_sync_principal_arn" {
 }
 
 variable "rds_snapshot_identifier" {
-  description = "Snapshot RDS facultatif pour restaurer la base de recette"
+  description = "Snapshot RDS facultatif pour restaurer PostgreSQL"
   type        = string
   default     = null
+}
+
+
+variable "rds_prod_suspension_mode" {
+  description = "Exception temporaire pour la suspension controlee de production"
+  type        = bool
+  default     = false
+}
+
+variable "rds_final_snapshot_identifier" {
+  description = "Identifiant unique du snapshot final PostgreSQL de production"
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.rds_final_snapshot_identifier == null ||
+      can(regex(
+        "^signalo-prod-postgres-final-[0-9]{8}-[0-9]{6}$",
+        var.rds_final_snapshot_identifier
+      ))
+    )
+
+    error_message = "Un identifiant de snapshot final production valide est requis."
+  }
+}
+
+
+variable "redis_snapshot_name" {
+  description = "Snapshot Redis facultatif pour restaurer les donnees"
+  type        = string
+  default     = null
+}
+
+variable "redis_final_snapshot_identifier" {
+  description = "Identifiant du snapshot final Redis de production"
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.redis_final_snapshot_identifier == null ||
+      can(regex(
+        "^signalo-prod-redis-final-[0-9]{8}-[0-9]{6}$",
+        var.redis_final_snapshot_identifier
+      ))
+    )
+
+    error_message = "Un identifiant de snapshot final Redis valide est requis."
+  }
 }

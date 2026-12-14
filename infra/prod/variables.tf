@@ -38,3 +38,83 @@ variable "retention_reserved_concurrency" {
     error_message = "La concurrence doit etre -1 ou 1."
   }
 }
+
+
+variable "rds_prod_suspension_mode" {
+  description = "Activation temporaire de la suspension RDS production"
+  type        = bool
+  default     = false
+}
+
+variable "rds_final_snapshot_identifier" {
+  description = "Identifiant unique du snapshot final production"
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.rds_final_snapshot_identifier == null ||
+      can(regex(
+        "^signalo-prod-postgres-final-[0-9]{8}-[0-9]{6}$",
+        var.rds_final_snapshot_identifier
+      ))
+    )
+
+    error_message = "Identifiant du snapshot final production invalide."
+  }
+}
+
+variable "rds_snapshot_identifier" {
+  description = "Snapshot PostgreSQL de production a restaurer"
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.rds_snapshot_identifier == null ||
+      can(regex(
+        "^signalo-prod-postgres-(backup|final)-[0-9]{8}-[0-9]{6}$",
+        var.rds_snapshot_identifier
+      ))
+    )
+
+    error_message = "Un snapshot PostgreSQL de production est requis."
+  }
+}
+
+
+variable "redis_snapshot_name" {
+  description = "Snapshot Redis de production a restaurer"
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.redis_snapshot_name == null ||
+      can(regex(
+        "^signalo-prod-redis-(backup|final)-[0-9]{8}-[0-9]{6}$",
+        var.redis_snapshot_name
+      ))
+    )
+
+    error_message = "Un snapshot Redis de production est requis."
+  }
+}
+
+variable "redis_final_snapshot_identifier" {
+  description = "Identifiant unique du snapshot final Redis de production"
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.redis_final_snapshot_identifier == null ||
+      can(regex(
+        "^signalo-prod-redis-final-[0-9]{8}-[0-9]{6}$",
+        var.redis_final_snapshot_identifier
+      ))
+    )
+
+    error_message = "Identifiant du snapshot final Redis invalide."
+  }
+}

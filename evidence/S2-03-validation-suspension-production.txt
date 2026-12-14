@@ -1,0 +1,145 @@
+S2-03 — Validation de la suspension de production
+=================================================
+
+Date UTC : 2026-12-14T12:45:41.355460+00:00
+Perimetre : B.6
+Nature : validation hors ligne
+
+1. Configuration Terraform
+-------------------------
+
+Terraform : 1.17.3
+Fournisseur AWS : 6.75.0
+
+Configuration recette : valide
+Configuration production : valide
+Format Terraform : conforme
+Archives Lambda : valides
+
+Restauration PostgreSQL : parametree
+Restauration Redis : parametree
+Protection RDS normale : active par defaut
+Identifiants finaux de sauvegarde : controles
+
+2. Conservation des ressources
+-------------------------------
+
+Ressources persistantes du module de donnees : 16
+
+- Sept ressources S3.
+- Quatre conteneurs Secrets Manager.
+- Une version de secret Redis.
+- Deux groupes de journaux CloudWatch.
+- Une cle KMS et son alias.
+
+Le validateur refuse les suppressions et modifications
+non autorisees des ressources persistantes.
+
+3. Tests automatises
+--------------------
+
+Metadonnees des sauvegardes : 16/16
+Fraicheur des sauvegardes : 15/15
+Plans Terraform de suspension : 33/33
+Reconciliation PostgreSQL : 20/20
+
+Total B.6 : 84/84
+
+Tests distincts precedemment valides : 215
+Total cumule : 299 tests Python distincts
+
+Les repetitions des suites ne sont pas comptabilisees
+comme de nouveaux tests.
+
+4. Compatibilite Terraform
+--------------------------
+
+Plan cible genere avec Terraform 1.17.3 :
+- Format JSON 1.2.
+- Indicateur complete=false correctement traite.
+- Ressource persistante absente des modifications.
+- Plan cible autorise accepte.
+- Suppression persistante refusee.
+- Inventaire de suppression vide refuse.
+
+Les deux ressources locales jetables sont restees
+presentes dans le state.
+
+Aucun plan de destruction applique.
+
+5. Reconciliation des endpoints
+-------------------------------
+
+- Verification de l'identite AWS.
+- Validation des endpoints de production.
+- Connexions PostgreSQL TLS verify-full.
+- Authentification des deux comptes avant publication.
+- Conservation des mots de passe.
+- Absence de creation de comptes.
+- Controle des versions Secrets Manager.
+- Reprise apres interruption.
+- Nettoyage des labels temporaires.
+- Simulation par defaut.
+
+Les tests utilisent des services simules.
+
+6. Documentation
+----------------
+
+Procedure : docs/suspension-production.md
+
+La procedure distingue la preparation Terraform,
+la suspension, les controles de conservation,
+la restauration et la reprise applicative.
+
+7. Limites
+----------
+
+Aucune infrastructure AWS n'a ete activee dans B.6.
+
+Aucune destruction AWS n'a ete executee.
+
+Aucun secret applicatif reel n'a ete modifie.
+
+Restent notamment a valider :
+
+- Arret effectif des traitements applicatifs.
+- Sauvegardes manuelles et finales reelles.
+- Plans AWS de preparation et de destruction.
+- Conservation effective des ressources persistantes.
+- Restauration PostgreSQL et Redis.
+- Reconciliation reelle des endpoints si necessaire.
+- Synchronisation Kubernetes.
+- Reprise applicative et mesures RPO/RTO.
+
+Les tests hors ligne ne constituent pas une preuve
+de restauration reussie en production.
+
+8. References des preuves locales
+---------------------------------
+
+Les fichiers suivants sont conserves hors du depot.
+Leurs empreintes SHA-256 permettent d'identifier
+les journaux ayant servi a cette synthese.
+
+Les resultats unittest sont verifies directement
+dans les journaux concernes, independamment des
+messages de succes affiches hors du flux de capture.
+
+baec8ac8f9046ae6dfbc534d48703e4b1b3aa444c4c2ab6b8be3a98965d9c905  s2-03-suspension-terraform-validation-corrected.txt
+c84bf5e4a0b35d4686cb4175a743b89e940202df74fde514040b29c255255881  s2-03-redis-suspension-validation-corrected.txt
+b2c2cff16b5a73eb8d75fbb88b06c28fd0c1a5f15da833d184e6566d7e3804f3  s2-03-suspension-targeted-plan-corrected.txt
+38b6b7d1587826dfefcaf63af022a8a02b29ac3d190ed7d6aca9e03433b4ec20  s2-03-endpoint-reconciliation-recovery.txt
+ec74172256f16734a0e43628cf2ea2076a8621c900784bfb83c814d096320d88  s2-03-suspension-real-plan-validator.txt
+e629ab322a1a6acfad7cd1a3c593ca1ac851a08002450c2f1d8b11e40e140df1  s2-03-endpoint-executable-validation.txt
+e1f4df76fc07eb128b764102032086b664127fcd34f6c74dcf249bf9f1d84049  s2-03-suspension-final-regression.txt
+
+Les journaux des tentatives anterieures non concluantes
+sont egalement conserves localement.
+
+Conclusion
+----------
+
+Validation hors ligne de B.6 : conforme.
+
+Validation operationnelle AWS : en attente.

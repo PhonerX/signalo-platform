@@ -41,11 +41,39 @@ resource "aws_elasticache_replication_group" "redis" {
   auth_token_wo_version      = var.redis_auth_token_version
   auth_token_update_strategy = "SET"
 
+  snapshot_name = var.redis_snapshot_name
+
+  final_snapshot_identifier = (
+    var.environment == "prod"
+    ? var.redis_final_snapshot_identifier
+    : null
+  )
+
   snapshot_retention_limit = var.redis_snapshot_retention_days
   snapshot_window          = "03:00-04:00"
   maintenance_window       = "sun:05:00-sun:06:00"
 
   auto_minor_version_upgrade = true
+
+  lifecycle {
+    precondition {
+      condition = (
+        var.redis_final_snapshot_identifier == null ||
+        var.environment == "prod"
+      )
+
+      error_message = "Le snapshot final Redis est reserve a la production."
+    }
+
+    precondition {
+      condition = (
+        !var.rds_prod_suspension_mode ||
+        var.redis_final_snapshot_identifier != null
+      )
+
+      error_message = "La suspension de production exige un snapshot final Redis explicite."
+    }
+  }
 
   tags = {
     Name = "signalo-${var.environment}-redis"
