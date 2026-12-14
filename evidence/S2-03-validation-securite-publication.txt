@@ -1,0 +1,88 @@
+S2-03 — Validation de la securite de publication
+Date : 2026-12-14
+
+REGRESSION PERMANENTE
+Suites : 30/30
+Scenarios : 575/575
+Resultat : PASS
+
+AUTORISATION CRYPTOGRAPHIQUE
+Tests autorisation Ed25519 : 18/18
+Tests conservation des preuves : 12/12
+Tests orchestrateur publication : 24/24
+Tests revision CI : 21/21
+Tests stockage CD : 22/22
+
+INTEGRATION CRYPTOGRAPHIQUE
+Controles : 10/10
+Package : 38 fichiers
+Taille : 60440771 octets
+SHA256 : 72f435c0599bf19604734f971f2df51fddcbe2e2e73525c701c2a93bd92b38bb
+Construction deterministe : PASS
+Signature valide : PASS
+Substitution du package rejetee : PASS
+Modification des metadonnees rejetee : PASS
+Autorite incorrecte rejetee : PASS
+Modification des dependances rejetee : PASS
+Destination incorrecte rejetee : PASS
+Publication simulee rejetee : PASS
+
+BUNDLE DE CONFIANCE
+Controles : 7/7
+Fichiers : 9
+Taille : 35412 octets
+SHA256 : 88735352c15e90db55707fd3fde9cc89e939414cc94e1fcb91a13ce77fb68c51
+Construction deterministe : PASS
+Amorcage autorise : PASS
+Chargement autonome : PASS
+Empreinte incorrecte rejetee : PASS
+Bundle modifie rejete : PASS
+Inventaire interdit rejete : PASS
+Repertoire existant rejete : PASS
+
+TERRAFORM
+Provider AWS : 6.75.0
+Validation : PASS
+Formatage : PASS
+
+AWS ACCESS ANALYZER
+Trust IAM utilisateur : 0 finding
+Trust IAM role : 0 finding
+Permissions publication : 1 avertissement attendu
+Politique bucket : 1 avertissement attendu
+Erreurs : 0
+Avertissements de securite : 0
+
+Exception documentee :
+WILDCARD_WITHOUT_LIKE_OPERATOR
+Valeur litterale * pour s3:if-none-match.
+Conserver StringEquals et StringNotEquals.
+
+SIMULATIONS IAM ANTERIEURES
+32/32 controles reussis.
+
+PROTECTION GITHUB
+Ruleset : Protection-main
+Identifiant : 29524427
+Statut : active
+Branche principale protegee : oui
+Pull request obligatoire : oui
+Validation du depot obligatoire : oui
+Validation admission Kubernetes obligatoire : oui
+Branche a jour obligatoire : oui
+Force push interdit : oui
+Suppression interdite : oui
+Acteurs de contournement : aucun
+
+LIMITES
+Donnees CI et S3 synthetiques pour les tests integration.
+Cles cryptographiques temporaires.
+Aucune publication operationnelle.
+Aucune mutation AWS.
+Amorcage CodeBuild non provisionne.
+Autorisations AWS effectives a valider.
+Separation humaine des responsabilites simulee.
+
+RESULTAT
+Validation locale de la chaine cryptographique : PASS
+Validation operationnelle de production : EN ATTENTE
