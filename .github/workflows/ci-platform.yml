@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - validation/prod-admission
   pull_request:
     branches:
       - main
@@ -42,12 +43,20 @@ jobs:
           grep -Ex 'python@sha256:[a-f0-9]{64}' \
             container/base-image.txt
 
-      - name: Verifier les dependances de test
+      - name: Installer les dependances de test
         run: |
           command -v python3
           command -v kubectl
           kubectl version --client
-          python3 -c 'import yaml'
+
+          python3 -m venv "$RUNNER_TEMP/signalo-platform-venv"
+
+          "$RUNNER_TEMP/signalo-platform-venv/bin/python" -m pip install \
+            PyYAML==6.0.2 python-hcl2==7.3.1
+
+          "$RUNNER_TEMP/signalo-platform-venv/bin/python" -c 'import yaml; import hcl2'
+
+          echo "$RUNNER_TEMP/signalo-platform-venv/bin" >> "$GITHUB_PATH"
 
       - name: Executer les tests de non-regression
         run: |

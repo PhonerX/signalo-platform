@@ -1,0 +1,55 @@
+S2-03 - Registre des preuves de securite production
+
+Validation IAM, RBAC, reseau et admission.
+Les journaux originaux sont conserves hors du depot.
+
+=== Empreintes SHA256 ===
+
+a98f73d1861bb0707ae2baa226ef166376b42cf04eebb091641029e01d8d3d08  s2-03-iam-prod-hardened-regression.txt
+67312bac893c4ee9c9f3d64ebe6a1959d4c25fc39e6cebdffb4f6025c6372951  s2-03-iam-policy-export.txt
+0a432c55cad41b3ddba3c315025ee74e8fbcd618ef441eb735ca2e032551c9e8  s2-03-iam-access-analyzer.txt
+4a78965d27af2e0c2989a035de0ec5e59994015c10a96590604581f1f945a30a  s2-03-iam-native-simulation.txt
+8028b3ae49a159cea72a9bd4250955c273547c39f80f3d09bc7d87f14999176f  s2-03-iam-network-final-terraform.txt
+f54a19c7080acff7be72d8e4643272fba4d9c6074997f0f333c58c6cd25da023  s2-03-security-prod-consolidated-regression.txt
+47aed14e7f9aaa0c63c1b4785c42bdaa7b48ec46c4092fb9d40c37a78d7020c2  s2-03-cd-prod-network-isolation.txt
+d4478fb79e8e7399ca9f51a8f6d0be21e4b9af998484aa3c4fc7a016d401d35e  s2-03-cd-prod-egress-validation.txt
+f19b470dc274c511822589995783c5501fc4e8d7f3e3f3a85f4d416527e0ef68  s2-03-admission-workload-inventory.txt
+706267818c54b87dae301b2368cdc3f37963bc0b2af654836a46e30ada3736ef  s2-03-platform-full-regression.txt
+
+=== Resultats confirmes ===
+
+IAM structurel : 34/34
+RBAC structurel : 46/46
+Kubernetes : 34/34
+Simulation IAM native : 43/43
+Access Analyzer : aucun constat sur les deux politiques
+Terraform : configuration valide hors ligne
+
+Validation admission precedente :
+Execution GitHub Actions : 49325984130
+Commit : eff2d699f8c90909edc3a4ff0909fff61314c7a8
+Resultat : succes
+
+Validation admission complementaire :
+Execution GitHub Actions : 49335213801
+Job : 151815040669
+Commit : 2a50f91d22be717620eb0633e5ddee9d5cec5036
+Resultat : succes
+Etapes CI : 11/11
+Politiques admission : 5
+Bindings admission : 5
+Expressions CEL : 160
+Requetes CREATE autorisees : 9/9
+Requetes CREATE refusees : 55/55
+Requetes UPDATE autorisees : 1/1
+Requetes UPDATE refusees : 2/2
+Controles RBAC supplementaires : 3/3
+Total admission et RBAC : 70/70
+
+Regression plateforme locale :
+Suites : 18/18
+Scenarios de reference : 316/316
+
+Total cumule des tests distincts du projet : 525
+
+Les validations effectives AWS et EKS restent necessaires.

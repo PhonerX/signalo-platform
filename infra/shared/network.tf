@@ -210,10 +210,13 @@ resource "aws_vpc_endpoint" "s3" {
   service_name      = "com.amazonaws.eu-west-3.s3"
   vpc_endpoint_type = "Gateway"
 
-  route_table_ids = [
-    aws_route_table.app["a"].id,
-    aws_route_table.app["b"].id
-  ]
+  route_table_ids = concat(
+    [
+      aws_route_table.app["a"].id,
+      aws_route_table.app["b"].id
+    ],
+    values(aws_route_table.codebuild_cd_prod)[*].id
+  )
 
   tags = {
     Name = "signalo-s3-endpoint"

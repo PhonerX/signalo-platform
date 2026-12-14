@@ -30,7 +30,7 @@ run_suite() {
 command -v python3
 command -v kubectl
 
-python3 -c 'import yaml'
+python3 -c 'import yaml; import hcl2'
 
 echo "=== Verification de la syntaxe Bash ==="
 
@@ -116,8 +116,24 @@ run_suite \
     "Lanceur CodeBuild" 8 \
     bash scripts/tests/test-run-signalo-codebuild.sh
 
-test "$TOTAL" -eq 201
+run_suite \
+    "Autorisations IAM production" 34 \
+    python3 scripts/test_prod_iam.py
+
+run_suite \
+    "Autorisations RBAC production" 46 \
+    python3 scripts/test_prod_rbac.py
+
+run_suite \
+    "Configuration Kubernetes production" 34 \
+    python3 scripts/test_prod_kubernetes.py
+
+run_suite \
+    "Generation deterministe admission" 1 \
+    python3 scripts/generate-prod-admission.py --check
+
+test "$TOTAL" -eq 316
 
 echo
-echo "SUCCESS: 14 suites de non-regression validees"
+echo "SUCCESS: 18 suites de non-regression validees"
 echo "SUCCESS: $TOTAL scenarios de reference couverts"
