@@ -101,6 +101,33 @@ spec:
     message: Les secrets de registre supplementaires sont interdits.
   - expression: '!has(variables.container.workingDir) || variables.container.workingDir == '''''
     message: Le repertoire de travail personnalise est interdit.
+  - expression: variables.container.imagePullPolicy == 'IfNotPresent'
+    message: La politique de recuperation image doit rester conforme.
+  - expression: '!has(variables.pod.affinity) && (!has(variables.pod.nodeSelector) || variables.pod.nodeSelector.size()
+      == 0)'
+    message: Les contraintes de placement supplementaires sont interdites.
+  - expression: '!has(variables.pod.tolerations) || variables.pod.tolerations.size() == 0'
+    message: Les tolerations supplementaires sont interdites.
+  - expression: '!has(variables.pod.shareProcessNamespace) || !variables.pod.shareProcessNamespace'
+    message: Le partage des processus est interdit.
+  - expression: '!has(variables.container.securityContext.seccompProfile) || variables.container.securityContext.seccompProfile.type
+      == ''RuntimeDefault'''
+    message: Le profil seccomp du conteneur doit rester conforme.
+  - expression: '!has(variables.container.securityContext.seLinuxOptions) && !has(variables.pod.securityContext.seLinuxOptions)'
+    message: Les substitutions SELinux sont interdites.
+  - expression: '!has(variables.pod.securityContext.sysctls) || variables.pod.securityContext.sysctls.size()
+      == 0'
+    message: Les sysctls supplementaires sont interdits.
+  - expression: '!has(variables.pod.securityContext.supplementalGroups) || variables.pod.securityContext.supplementalGroups.size()
+      == 0'
+    message: Les groupes supplementaires sont interdits.
+  - expression: variables.pod.volumes.all(v, v.name != 'rds-ca' || (v.configMap.defaultMode == 292 &&
+      (!has(v.configMap.optional) || !v.configMap.optional) && (!has(v.configMap.items) || v.configMap.items.size()
+      == 0)))
+    message: La configuration du volume RDS CA doit rester conforme.
+  - expression: variables.pod.volumes.all(v, v.name != 'tmp' || (!has(v.emptyDir.medium) || v.emptyDir.medium
+      == ''))
+    message: Le volume temporaire doit utiliser le stockage standard.
   - expression: has(variables.container.startupProbe) && has(variables.container.startupProbe.httpGet)
       && !has(variables.container.startupProbe.exec) && !has(variables.container.startupProbe.tcpSocket)
       && !has(variables.container.startupProbe.grpc) && (!has(variables.container.startupProbe.httpGet.host)
@@ -221,6 +248,81 @@ spec:
       variables.container.ports[0].name == "metrics" && variables.container.ports[0].containerPort ==
       9101)
     message: Ports applicatifs worker non conformes.
+  - expression: object.spec.minReadySeconds == 10 && object.spec.progressDeadlineSeconds == 300 && object.spec.revisionHistoryLimit
+      == 2
+    message: Les delais Deployment doivent rester conformes.
+  - expression: object.metadata.name != 'signalo-web' || (has(variables.container.resources) && has(variables.container.resources.requests)
+      && variables.container.resources.requests.size() == 2 && 'cpu' in variables.container.resources.requests
+      && 'memory' in variables.container.resources.requests && quantity(variables.container.resources.requests['cpu']).compareTo(quantity('200m'))
+      == 0 && quantity(variables.container.resources.requests['memory']).compareTo(quantity('256Mi'))
+      == 0)
+    message: Ressources requests web non conformes.
+  - expression: object.metadata.name != 'signalo-web' || (has(variables.container.resources) && has(variables.container.resources.limits)
+      && variables.container.resources.limits.size() == 2 && 'cpu' in variables.container.resources.limits
+      && 'memory' in variables.container.resources.limits && quantity(variables.container.resources.limits['cpu']).compareTo(quantity('500m'))
+      == 0 && quantity(variables.container.resources.limits['memory']).compareTo(quantity('512Mi')) ==
+      0)
+    message: Ressources limits web non conformes.
+  - expression: object.metadata.name != 'signalo-web' || (variables.pod.volumes.exists_one(v, v.name ==
+      'tmp' && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('128Mi'))
+      == 0))
+    message: Taille du volume temporaire web non conforme.
+  - expression: object.metadata.name != 'signalo-web' || (has(variables.pod.topologySpreadConstraints)
+      && variables.pod.topologySpreadConstraints.size() == 2)
+    message: Deux contraintes de repartition web obligatoires.
+  - expression: object.metadata.name != 'signalo-web' || (variables.pod.topologySpreadConstraints.exists_one(t,
+      t.topologyKey == 'kubernetes.io/hostname' && t.maxSkew == 1 && t.whenUnsatisfiable == 'ScheduleAnyway'
+      && t.labelSelector.matchLabels.size() == 2 && t.labelSelector.matchLabels['app.kubernetes.io/name']
+      == 'signalo' && t.labelSelector.matchLabels['app.kubernetes.io/component'] == 'web' && (!has(t.labelSelector.matchExpressions)
+      || t.labelSelector.matchExpressions.size() == 0) && !has(t.minDomains) && (!has(t.matchLabelKeys)
+      || t.matchLabelKeys.size() == 0)))
+    message: 'Repartition web non conforme: kubernetes.io/hostname.'
+  - expression: object.metadata.name != 'signalo-web' || (variables.pod.topologySpreadConstraints.exists_one(t,
+      t.topologyKey == 'topology.kubernetes.io/zone' && t.maxSkew == 1 && t.whenUnsatisfiable == 'ScheduleAnyway'
+      && t.labelSelector.matchLabels.size() == 2 && t.labelSelector.matchLabels['app.kubernetes.io/name']
+      == 'signalo' && t.labelSelector.matchLabels['app.kubernetes.io/component'] == 'web' && (!has(t.labelSelector.matchExpressions)
+      || t.labelSelector.matchExpressions.size() == 0) && !has(t.minDomains) && (!has(t.matchLabelKeys)
+      || t.matchLabelKeys.size() == 0)))
+    message: 'Repartition web non conforme: topology.kubernetes.io/zone.'
+  - expression: object.metadata.name != 'signalo-web' || (variables.pod.terminationGracePeriodSeconds
+      == 30)
+    message: Delai arret web non conforme.
+  - expression: object.metadata.name != 'signalo-worker' || (has(variables.container.resources) && has(variables.container.resources.requests)
+      && variables.container.resources.requests.size() == 2 && 'cpu' in variables.container.resources.requests
+      && 'memory' in variables.container.resources.requests && quantity(variables.container.resources.requests['cpu']).compareTo(quantity('100m'))
+      == 0 && quantity(variables.container.resources.requests['memory']).compareTo(quantity('256Mi'))
+      == 0)
+    message: Ressources requests worker non conformes.
+  - expression: object.metadata.name != 'signalo-worker' || (has(variables.container.resources) && has(variables.container.resources.limits)
+      && variables.container.resources.limits.size() == 2 && 'cpu' in variables.container.resources.limits
+      && 'memory' in variables.container.resources.limits && quantity(variables.container.resources.limits['cpu']).compareTo(quantity('500m'))
+      == 0 && quantity(variables.container.resources.limits['memory']).compareTo(quantity('512Mi')) ==
+      0)
+    message: Ressources limits worker non conformes.
+  - expression: object.metadata.name != 'signalo-worker' || (variables.pod.volumes.exists_one(v, v.name
+      == 'tmp' && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('128Mi'))
+      == 0))
+    message: Taille du volume temporaire worker non conforme.
+  - expression: object.metadata.name != 'signalo-worker' || (has(variables.pod.topologySpreadConstraints)
+      && variables.pod.topologySpreadConstraints.size() == 2)
+    message: Deux contraintes de repartition worker obligatoires.
+  - expression: object.metadata.name != 'signalo-worker' || (variables.pod.topologySpreadConstraints.exists_one(t,
+      t.topologyKey == 'kubernetes.io/hostname' && t.maxSkew == 1 && t.whenUnsatisfiable == 'ScheduleAnyway'
+      && t.labelSelector.matchLabels.size() == 2 && t.labelSelector.matchLabels['app.kubernetes.io/name']
+      == 'signalo' && t.labelSelector.matchLabels['app.kubernetes.io/component'] == 'worker' && (!has(t.labelSelector.matchExpressions)
+      || t.labelSelector.matchExpressions.size() == 0) && !has(t.minDomains) && (!has(t.matchLabelKeys)
+      || t.matchLabelKeys.size() == 0)))
+    message: 'Repartition worker non conforme: kubernetes.io/hostname.'
+  - expression: object.metadata.name != 'signalo-worker' || (variables.pod.topologySpreadConstraints.exists_one(t,
+      t.topologyKey == 'topology.kubernetes.io/zone' && t.maxSkew == 1 && t.whenUnsatisfiable == 'ScheduleAnyway'
+      && t.labelSelector.matchLabels.size() == 2 && t.labelSelector.matchLabels['app.kubernetes.io/name']
+      == 'signalo' && t.labelSelector.matchLabels['app.kubernetes.io/component'] == 'worker' && (!has(t.labelSelector.matchExpressions)
+      || t.labelSelector.matchExpressions.size() == 0) && !has(t.minDomains) && (!has(t.matchLabelKeys)
+      || t.matchLabelKeys.size() == 0)))
+    message: 'Repartition worker non conforme: topology.kubernetes.io/zone.'
+  - expression: object.metadata.name != 'signalo-worker' || (variables.pod.terminationGracePeriodSeconds
+      == 60)
+    message: Delai arret worker non conforme.
   - expression: '!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0'
     message: Les references de proprietaires sont interdites.
   - expression: '!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0'
@@ -352,6 +454,33 @@ spec:
     message: Les secrets de registre supplementaires sont interdits.
   - expression: '!has(variables.container.workingDir) || variables.container.workingDir == '''''
     message: Le repertoire de travail personnalise est interdit.
+  - expression: variables.container.imagePullPolicy == 'IfNotPresent'
+    message: La politique de recuperation image doit rester conforme.
+  - expression: '!has(variables.pod.affinity) && (!has(variables.pod.nodeSelector) || variables.pod.nodeSelector.size()
+      == 0)'
+    message: Les contraintes de placement supplementaires sont interdites.
+  - expression: '!has(variables.pod.tolerations) || variables.pod.tolerations.size() == 0'
+    message: Les tolerations supplementaires sont interdites.
+  - expression: '!has(variables.pod.shareProcessNamespace) || !variables.pod.shareProcessNamespace'
+    message: Le partage des processus est interdit.
+  - expression: '!has(variables.container.securityContext.seccompProfile) || variables.container.securityContext.seccompProfile.type
+      == ''RuntimeDefault'''
+    message: Le profil seccomp du conteneur doit rester conforme.
+  - expression: '!has(variables.container.securityContext.seLinuxOptions) && !has(variables.pod.securityContext.seLinuxOptions)'
+    message: Les substitutions SELinux sont interdites.
+  - expression: '!has(variables.pod.securityContext.sysctls) || variables.pod.securityContext.sysctls.size()
+      == 0'
+    message: Les sysctls supplementaires sont interdits.
+  - expression: '!has(variables.pod.securityContext.supplementalGroups) || variables.pod.securityContext.supplementalGroups.size()
+      == 0'
+    message: Les groupes supplementaires sont interdits.
+  - expression: variables.pod.volumes.all(v, v.name != 'rds-ca' || (v.configMap.defaultMode == 292 &&
+      (!has(v.configMap.optional) || !v.configMap.optional) && (!has(v.configMap.items) || v.configMap.items.size()
+      == 0)))
+    message: La configuration du volume RDS CA doit rester conforme.
+  - expression: variables.pod.volumes.all(v, v.name != 'tmp' || (!has(v.emptyDir.medium) || v.emptyDir.medium
+      == ''))
+    message: Le volume temporaire doit utiliser le stockage standard.
   - expression: object.metadata.name.matches('^signalo-migrate(-[a-z0-9-]+)?$')
     message: Seuls les jobs de migration sont autorises.
   - expression: object.spec.completions == 1 && object.spec.parallelism == 1 && object.spec.backoffLimit
@@ -375,6 +504,32 @@ spec:
   - expression: object.spec.template.metadata.labels['app.kubernetes.io/name'] == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component']
       == 'migration'
     message: Les labels de migration sont obligatoires.
+  - expression: has(variables.container.resources) && has(variables.container.resources.requests) && variables.container.resources.requests.size()
+      == 2 && 'cpu' in variables.container.resources.requests && 'memory' in variables.container.resources.requests
+      && quantity(variables.container.resources.requests['cpu']).compareTo(quantity('100m')) == 0 && quantity(variables.container.resources.requests['memory']).compareTo(quantity('256Mi'))
+      == 0
+    message: Ressources requests migration non conformes.
+  - expression: has(variables.container.resources) && has(variables.container.resources.limits) && variables.container.resources.limits.size()
+      == 2 && 'cpu' in variables.container.resources.limits && 'memory' in variables.container.resources.limits
+      && quantity(variables.container.resources.limits['cpu']).compareTo(quantity('250m')) == 0 && quantity(variables.container.resources.limits['memory']).compareTo(quantity('512Mi'))
+      == 0
+    message: Ressources limits migration non conformes.
+  - expression: variables.pod.volumes.exists_one(v, v.name == 'tmp' && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('64Mi'))
+      == 0)
+    message: Taille du volume temporaire migration non conforme.
+  - expression: (!has(object.spec.suspend) || !object.spec.suspend) && (!has(object.spec.manualSelector)
+      || !object.spec.manualSelector)
+    message: La suspension et le selecteur manuel sont interdits.
+  - expression: (!has(object.spec.completionMode) || object.spec.completionMode == 'NonIndexed') && !has(object.spec.backoffLimitPerIndex)
+      && !has(object.spec.maxFailedIndexes)
+    message: Le mode execution migration doit rester conforme.
+  - expression: '!has(object.spec.ttlSecondsAfterFinished)'
+    message: La suppression automatique du job est interdite.
+  - expression: '!has(variables.pod.topologySpreadConstraints) || variables.pod.topologySpreadConstraints.size()
+      == 0'
+    message: Les contraintes topologiques migration sont interdites.
+  - expression: '!has(variables.container.ports) || variables.container.ports.size() == 0'
+    message: Les ports migration sont interdits.
   - expression: '!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0'
     message: Les references de proprietaires sont interdites.
   - expression: '!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0'

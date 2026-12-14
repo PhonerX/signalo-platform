@@ -657,6 +657,166 @@ def main():
         ),
     ])
 
+    cases.extend([
+        (
+            "CPU web non conforme",
+            web,
+            lambda d: container(d)["resources"]["requests"].update(
+                cpu="300m"
+            ),
+            deployment_policy,
+            "Ressources requests web non conformes.",
+        ),
+        (
+            "Memoire worker non conforme",
+            worker,
+            lambda d: container(d)["resources"]["limits"].update(
+                memory="1024Mi"
+            ),
+            deployment_policy,
+            "Ressources limits worker non conformes.",
+        ),
+        (
+            "CPU migration non conforme",
+            migration,
+            lambda d: container(d)["resources"]["limits"].update(
+                cpu="500m"
+            ),
+            job_policy,
+            "Ressources limits migration non conformes.",
+        ),
+        (
+            "Selecteur de noeud non autorise",
+            web,
+            lambda d: pod(d).update(
+                nodeSelector={"validation.example/node": "true"}
+            ),
+            deployment_policy,
+            "Les contraintes de placement supplementaires sont interdites.",
+        ),
+        (
+            "Toleration supplementaire",
+            worker,
+            lambda d: pod(d).update(
+                tolerations=[{
+                    "key": "validation.example/dedicated",
+                    "operator": "Exists",
+                    "effect": "NoSchedule",
+                }]
+            ),
+            deployment_policy,
+            "Les tolerations supplementaires sont interdites.",
+        ),
+        (
+            "Repartition topologique absente",
+            web,
+            lambda d: pod(d).pop("topologySpreadConstraints"),
+            deployment_policy,
+            "Deux contraintes de repartition web obligatoires.",
+        ),
+        (
+            "Repartition topologique modifiee",
+            web,
+            lambda d: pod(d)["topologySpreadConstraints"][0].update(
+                maxSkew=2
+            ),
+            deployment_policy,
+            "Repartition web non conforme:",
+        ),
+        (
+            "Volume temporaire web augmente",
+            web,
+            lambda d: next(
+                v for v in pod(d)["volumes"]
+                if v["name"] == "tmp"
+            )["emptyDir"].update(sizeLimit="256Mi"),
+            deployment_policy,
+            "Taille du volume temporaire web non conforme.",
+        ),
+        (
+            "Volume temporaire migration augmente",
+            migration,
+            lambda d: next(
+                v for v in pod(d)["volumes"]
+                if v["name"] == "tmp"
+            )["emptyDir"].update(sizeLimit="128Mi"),
+            job_policy,
+            "Taille du volume temporaire migration non conforme.",
+        ),
+        (
+            "Permissions volume RDS CA modifiees",
+            web,
+            lambda d: next(
+                v for v in pod(d)["volumes"]
+                if v["name"] == "rds-ca"
+            )["configMap"].update(defaultMode=420),
+            deployment_policy,
+            "La configuration du volume RDS CA doit rester conforme.",
+        ),
+        (
+            "Volume temporaire en memoire",
+            worker,
+            lambda d: next(
+                v for v in pod(d)["volumes"]
+                if v["name"] == "tmp"
+            )["emptyDir"].update(medium="Memory"),
+            deployment_policy,
+            "Le volume temporaire doit utiliser le stockage standard.",
+        ),
+        (
+            "Profil seccomp conteneur non conforme",
+            web,
+            lambda d: container(d)["securityContext"].update(
+                seccompProfile={"type": "Unconfined"}
+            ),
+            deployment_policy,
+            "Le profil seccomp du conteneur doit rester conforme.",
+        ),
+        (
+            "Partage des processus",
+            web,
+            lambda d: pod(d).update(
+                shareProcessNamespace=True
+            ),
+            deployment_policy,
+            "Le partage des processus est interdit.",
+        ),
+        (
+            "Suspension migration",
+            migration,
+            lambda d: d["spec"].update(suspend=True),
+            job_policy,
+            "La suspension et le selecteur manuel sont interdits.",
+        ),
+        (
+            "Suppression automatique migration",
+            migration,
+            lambda d: d["spec"].update(
+                ttlSecondsAfterFinished=0
+            ),
+            job_policy,
+            "La suppression automatique du job est interdite.",
+        ),
+        (
+            "Delai de progression modifie",
+            web,
+            lambda d: d["spec"].update(
+                progressDeadlineSeconds=600
+            ),
+            deployment_policy,
+            "Les delais Deployment doivent rester conformes.",
+        ),
+        (
+            "Politique image non conforme",
+            web,
+            lambda d: container(d).update(
+                imagePullPolicy="Never"
+            ),
+            deployment_policy,
+            "La politique de recuperation image doit rester conforme.",
+        ),
+    ])
+
     for case in cases:
 
         rejected(*case)

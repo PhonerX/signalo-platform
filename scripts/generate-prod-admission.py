@@ -173,6 +173,159 @@ def additional_pod_checks():
     ]
 
 
+def final_pod_checks():
+
+    p = "variables.pod"
+    c = "variables.container"
+
+    checks = [
+        validation(
+            f"{c}.imagePullPolicy == 'IfNotPresent'",
+            "La politique de recuperation image doit rester conforme.",
+        ),
+        validation(
+            f"!has({p}.affinity) && "
+            f"(!has({p}.nodeSelector) || "
+            f"{p}.nodeSelector.size() == 0)",
+            "Les contraintes de placement supplementaires sont interdites.",
+        ),
+        validation(
+            f"!has({p}.tolerations) || "
+            f"{p}.tolerations.size() == 0",
+            "Les tolerations supplementaires sont interdites.",
+        ),
+        validation(
+            f"!has({p}.shareProcessNamespace) || "
+            f"!{p}.shareProcessNamespace",
+            "Le partage des processus est interdit.",
+        ),
+        validation(
+            f"!has({c}.securityContext.seccompProfile) || "
+            f"{c}.securityContext.seccompProfile.type == 'RuntimeDefault'",
+            "Le profil seccomp du conteneur doit rester conforme.",
+        ),
+        validation(
+            f"!has({c}.securityContext.seLinuxOptions) && "
+            f"!has({p}.securityContext.seLinuxOptions)",
+            "Les substitutions SELinux sont interdites.",
+        ),
+        validation(
+            f"!has({p}.securityContext.sysctls) || "
+            f"{p}.securityContext.sysctls.size() == 0",
+            "Les sysctls supplementaires sont interdits.",
+        ),
+        validation(
+            f"!has({p}.securityContext.supplementalGroups) || "
+            f"{p}.securityContext.supplementalGroups.size() == 0",
+            "Les groupes supplementaires sont interdits.",
+        ),
+        validation(
+            f"{p}.volumes.all(v, "
+            "v.name != 'rds-ca' || "
+            "(v.configMap.defaultMode == 292 && "
+            "(!has(v.configMap.optional) || !v.configMap.optional) && "
+            "(!has(v.configMap.items) || "
+            "v.configMap.items.size() == 0)))",
+            "La configuration du volume RDS CA doit rester conforme.",
+        ),
+        validation(
+            f"{p}.volumes.all(v, "
+            "v.name != 'tmp' || "
+            "(!has(v.emptyDir.medium) || "
+            "v.emptyDir.medium == ''))",
+            "Le volume temporaire doit utiliser le stockage standard.",
+        ),
+    ]
+
+    return checks
+
+
+def component_resource_checks(component, cpu_request, cpu_limit, tmp_size):
+
+    p = "variables.pod"
+    c = "variables.container"
+
+    checks = []
+
+    for field, cpu, memory in (
+        ("requests", cpu_request, "256Mi"),
+        ("limits", cpu_limit, "512Mi"),
+    ):
+
+        resource = f"{c}.resources.{field}"
+
+        checks.append(
+            validation(
+                f"has({c}.resources) && "
+                f"has({resource}) && "
+                f"{resource}.size() == 2 && "
+                f"'cpu' in {resource} && "
+                f"'memory' in {resource} && "
+                f"quantity({resource}['cpu']).compareTo("
+                f"quantity('{cpu}')) == 0 && "
+                f"quantity({resource}['memory']).compareTo("
+                f"quantity('{memory}')) == 0",
+                f"Ressources {field} {component} non conformes.",
+            )
+        )
+
+    checks.append(
+        validation(
+            f"{p}.volumes.exists_one(v, "
+            "v.name == 'tmp' && "
+            "has(v.emptyDir.sizeLimit) && "
+            "quantity(v.emptyDir.sizeLimit).compareTo("
+            f"quantity('{tmp_size}')) == 0)",
+            f"Taille du volume temporaire {component} non conforme.",
+        )
+    )
+
+    return checks
+
+
+def topology_checks(component):
+
+    p = "variables.pod"
+
+    constraints = f"{p}.topologySpreadConstraints"
+
+    checks = [
+        validation(
+            f"has({constraints}) && "
+            f"{constraints}.size() == 2",
+            f"Deux contraintes de repartition {component} obligatoires.",
+        )
+    ]
+
+    for topology in (
+        "kubernetes.io/hostname",
+        "topology.kubernetes.io/zone",
+    ):
+
+        checks.append(
+            validation(
+                f"{constraints}.exists_one(t, "
+                f"t.topologyKey == '{topology}' && "
+                "t.maxSkew == 1 && "
+                "t.whenUnsatisfiable == 'ScheduleAnyway' && "
+                "t.labelSelector.matchLabels.size() == 2 && "
+                "t.labelSelector.matchLabels"
+                "['app.kubernetes.io/name'] == 'signalo' && "
+                "t.labelSelector.matchLabels"
+                "['app.kubernetes.io/component'] == "
+                f"'{component}' && "
+                "(!has(t.labelSelector.matchExpressions) || "
+                "t.labelSelector.matchExpressions.size() == 0) && "
+                "!has(t.minDomains) && "
+                "(!has(t.matchLabelKeys) || "
+                "t.matchLabelKeys.size() == 0))",
+                f"Repartition {component} non conforme: {topology}.",
+            )
+        )
+
+    return checks
+
+
 def common_pod_checks():
 
     p = "variables.pod"
@@ -396,6 +549,7 @@ def deployments():
     checks = (
         common_pod_checks()
         + additional_pod_checks()
+        + final_pod_checks()
         + probe_checks()
     )
 
@@ -534,6 +688,51 @@ def deployments():
             ),
         ])
 
+    checks.append(
+        validation(
+            "object.spec.minReadySeconds == 10 && "
+            "object.spec.progressDeadlineSeconds == 300 && "
+            "object.spec.revisionHistoryLimit == 2",
+            "Les delais Deployment doivent rester conformes.",
+        )
+    )
+
+    for component, cpu_request, grace_period in (
+        ("web", "200m", 30),
+        ("worker", "100m", 60),
+    ):
+
+        prefix = (
+            f"object.metadata.name != 'signalo-{component}' || "
+        )
+
+        component_checks = (
+            component_resource_checks(
+                component,
+                cpu_request,
+                "500m",
+                "128Mi",
+            )
+            + topology_checks(component)
+        )
+
+        component_checks.append(
+            validation(
+                "variables.pod.terminationGracePeriodSeconds == "
+                + str(grace_period),
+                f"Delai arret {component} non conforme.",
+            )
+        )
+
+        for check in component_checks:
+
+            checks.append(
+                validation(
+                    prefix + "(" + check["expression"] + ")",
+                    check["message"],
+                )
+            )
+
     return policy(
         "signalo-prod-deployments",
         "apps",
@@ -548,7 +747,11 @@ def jobs():
     p = "variables.pod"
     c = "variables.container"
 
-    checks = common_pod_checks() + additional_pod_checks()
+    checks = (
+        common_pod_checks()
+        + additional_pod_checks()
+        + final_pod_checks()
+    )
 
     checks.extend([
         validation(
@@ -592,6 +795,45 @@ def jobs():
             "object.spec.template.metadata.labels"
             "['app.kubernetes.io/component'] == 'migration'",
             "Les labels de migration sont obligatoires.",
+        ),
+    ])
+
+    checks.extend(
+        component_resource_checks(
+            "migration",
+            "100m",
+            "250m",
+            "64Mi",
+        )
+    )
+
+    checks.extend([
+        validation(
+            "(!has(object.spec.suspend) || !object.spec.suspend) && "
+            "(!has(object.spec.manualSelector) || "
+            "!object.spec.manualSelector)",
+            "La suspension et le selecteur manuel sont interdits.",
+        ),
+        validation(
+            "(!has(object.spec.completionMode) || "
+            "object.spec.completionMode == 'NonIndexed') && "
+            "!has(object.spec.backoffLimitPerIndex) && "
+            "!has(object.spec.maxFailedIndexes)",
+            "Le mode execution migration doit rester conforme.",
+        ),
+        validation(
+            "!has(object.spec.ttlSecondsAfterFinished)",
+            "La suppression automatique du job est interdite.",
+        ),
+        validation(
+            "!has(variables.pod.topologySpreadConstraints) || "
+            "variables.pod.topologySpreadConstraints.size() == 0",
+            "Les contraintes topologiques migration sont interdites.",
+        ),
+        validation(
+            "!has(variables.container.ports) || "
+            "variables.container.ports.size() == 0",
+            "Les ports migration sont interdits.",
         ),
     ])
 
