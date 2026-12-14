@@ -1,0 +1,204 @@
+S2-02 - Validation finale de la suspension
+Date : 14/12/2026
+Region : eu-west-3
+Environnement : recette de formation
+
+1. Sauvegarde PostgreSQL
+------------------------
+
+Snapshot initial conserve :
+signalo-test-s1-08-baseline
+
+Nouveau snapshot de reference :
+signalo-test-s2-02-baseline
+
+Creation : 14/12/2026 a 08:44:10 UTC.
+Moteur : PostgreSQL 15.20.
+Stockage : 20 Gio.
+Type : manuel.
+Chiffrement : active.
+Etat : available.
+Progression : 100 %.
+
+Les deux snapshots restent disponibles apres
+la suspension des ressources.
+
+La restauration S1-08 a ete validee en conditions
+reelles. La restauration du nouveau snapshot
+S2-02 reste a verifier lors du prochain redemarrage.
+
+2. Suspension Terraform
+-----------------------
+
+Etat test :
+- 0 creation.
+- 0 modification.
+- 42 suppressions.
+- 12 ressources persistantes conservees.
+
+SHA256 du plan test applique :
+14591e03b55ae06434541e1f01c4957f093745ee9d8ab4362c09789226f9f252
+
+Etat partage :
+- 0 creation.
+- 0 modification.
+- 40 suppressions.
+- 59 ressources persistantes conservees.
+
+SHA256 du plan partage applique :
+ea07de31d7083700b19b06b93cb55486d9656b862398f784c4c7f61cc519c702
+
+Bilan cumule :
+82 ressources temporaires supprimees.
+71 ressources persistantes conservees.
+
+Les sources de donnees Terraform et les ressources
+du bootstrap ne sont pas incluses dans ces totaux.
+
+Les sorties Terraform de recette peuvent rester
+obsoletes apres une destruction ciblee.
+L'inventaire AWS independant fait foi.
+
+3. Verification des NetworkPolicies
+-----------------------------------
+
+Inspection realisee avant suppression du cluster.
+
+VPC CNI : v1.22.4-eksbuild.14.
+Etat : ACTIVE.
+enableNetworkPolicy : true.
+
+Noeuds Kubernetes disponibles : 2/2.
+DaemonSet aws-node disponible : 2/2.
+Conteneurs aws-node et aws-eks-nodeagent : 4/4.
+Redemarrages : 0.
+
+NetworkPolicies test : 10.
+NetworkPolicies prod : 6.
+Default-deny present dans les deux namespaces.
+
+PASS : Configuration du filtrage activee.
+PASS : Agents de filtrage operationnels.
+
+Les tests fonctionnels des flux autorises et
+interdits restent a realiser.
+
+Les captures Kubernetes temporaires des scenarios
+negatifs ne sont plus disponibles apres le
+redemarrage de CloudShell VPC.
+
+Leur empreinte commune anterieurement verifiee
+est conservee dans le bilan de validation CD.
+
+4. Limites de la suspension
+---------------------------
+
+Les ressources temporaires sont supprimees pour
+limiter les depenses du compte de formation.
+
+La suspension ne represente pas le mode normal
+d'exploitation du client.
+
+Les journaux EKS et Lambda temporaires sont supprimes.
+Les journaux CodeBuild sont conserves pendant 90 jours.
+
+Des frais residuels peuvent subsister pour S3,
+ECR, les snapshots, les secrets et les journaux.
+
+La cle KMS temporaire des alertes est soumise
+au delai AWS de suppression programmee.
+
+5. Inventaire AWS apres suspension
+----------------------------------
+
+=== 1. Cluster EKS ===
+PASS: Cluster signalo-eks - aucune ressource active
+
+=== 2. Instances EC2 ===
+PASS: Instances EC2 Signalo - aucune ressource active
+
+=== 3. Volumes EBS ===
+PASS: Volumes EBS Signalo - aucune ressource active
+
+=== 4. NAT Gateways ===
+PASS: NAT Gateways - aucune ressource active
+
+=== 5. Adresses Elastic IP ===
+PASS: Elastic IP Signalo - aucune ressource active
+
+=== 6. PostgreSQL ===
+PASS: Instances PostgreSQL Signalo - aucune ressource active
+
+=== 7. Redis ===
+PASS: Groupes Redis Signalo - aucune ressource active
+
+=== 8. Endpoints VPC ===
+PASS: Endpoints VPC payants - aucune ressource active
+PASS: Endpoint Gateway S3 conserve
+
+=== 9. CodeBuild ===
+PASS: Projet CodeBuild CD - aucune ressource active
+
+=== 10. Load Balancers ===
+PASS: Load Balancers Signalo - aucune ressource active
+
+=== 11. Fonctions Lambda ===
+PASS: Fonctions Lambda Signalo - aucune ressource active
+
+SUCCESS: Ressources temporaires absentes
+
+6. Conservation des donnees et des preuves
+-------------------------------------------
+
+=== 1. Snapshots PostgreSQL ===
+PASS: signalo-test-s1-08-baseline
+PASS: signalo-test-s2-02-baseline
+
+=== 2. Secrets applicatifs ===
+PASS: signalo/test/agent-password
+PASS: signalo/test/postgres-application
+PASS: signalo/test/postgres-migration
+PASS: signalo/test/redis
+PASS: Version historique Redis conservee
+
+=== 3. Protection des buckets S3 ===
+PASS: signalo-test-photos-532703a2ac08d92254deaa00a1
+  Versioning, chiffrement, blocage public, TLS
+PASS: signalo-ci-sources-65f13ef0557ab3205397f7470c
+  Versioning, chiffrement, blocage public, TLS
+PASS: signalo-tfstate-729491c01d8befe38d991c25e2
+  Versioning, chiffrement, blocage public, TLS
+
+=== 4. Photos et miniatures ===
+PASS: photos/SIG-DBNV3U.png
+  Taille : 1949
+  SHA256 : 13b76d8ec9056aff28e69bb61621cc37a2a9495cab11945856ccac2ccc63e8ba
+PASS: thumbnails/SIG-DBNV3U.jpg
+  Taille : 1828
+  SHA256 : 8dd091ae21eb7479950f7e56259fef3f07ddf4f65436d5d95ea8048fe878ce27
+PASS: photos/SIG-URK5K6.jpg
+  Taille : 5428
+  SHA256 : 262685e487a422aadb1e1e8c4e8d221bab880cca7850b3460a1e40ef358208f6
+PASS: thumbnails/SIG-URK5K6.jpg
+  Taille : 1829
+  SHA256 : 5182657230c6b8f01494f02bedaf49d7fafdd59421d2e1b019dfaf0658490842
+
+=== 5. Image ECR ===
+PASS: Image training conservee
+Digest : sha256:7e53086e994cdad7585217f80ec6ee492836c68ce68eced630340003cff8945f
+
+=== 6. Descripteur CI training ===
+PASS: Descripteur training conserve
+
+=== 7. Backend Terraform ===
+PASS: bootstrap/terraform.tfstate
+PASS: shared/terraform.tfstate
+PASS: test/terraform.tfstate
+
+=== 8. Journaux CodeBuild ===
+PASS: Journal fc3c8943-721c-4fd3-bb7e-e15fdf037281
+PASS: Journal dbd50463-2f9c-4a4a-a27e-27ef670eefce
+PASS: Journal fd1b3948-f99a-46f7-a605-8a0cbd6e1136
+PASS: Journal 841ec663-7c72-43d3-843d-97ad6ec94210
+
+SUCCESS: Donnees et preuves persistantes conservees

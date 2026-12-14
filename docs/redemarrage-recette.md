@@ -8,7 +8,7 @@ reconfigurer manuellement PostgreSQL à chaque session.
 
 ## Ressources conservées
 
-- Snapshot RDS manuel chiffré.
+- Deux snapshots RDS manuels chiffrés.
 - Quatre secrets applicatifs dans AWS Secrets Manager.
 - Version du secret Redis.
 - Bucket S3 de recette et ses protections.
@@ -16,6 +16,9 @@ reconfigurer manuellement PostgreSQL à chaque session.
 - Image Signalo dans ECR.
 - Backend Terraform S3.
 - Socle réseau partagé.
+- Bucket CI et descripteurs de livraison.
+- Journaux CodeBuild avec rétention de 90 jours.
+- Configuration IAM permanente de la CI GitHub.
 
 ## Ressources temporaires supprimées
 
@@ -26,8 +29,10 @@ reconfigurer manuellement PostgreSQL à chaque session.
 - Instance PostgreSQL.
 - Instance Redis.
 - Composants temporaires de supervision et IAM.
+- Projet CodeBuild de déploiement continu.
+- Journaux temporaires EKS et Lambda.
 
-## Snapshot de référence
+## Snapshot historique S1-08
 
 Identifiant : signalo-test-s1-08-baseline
 
@@ -41,12 +46,40 @@ Identifiant : signalo-test-s1-08-baseline
 Le snapshot conserve les comptes PostgreSQL, les droits,
 le schéma, les signalements et les notifications.
 
+## Snapshot de référence S2-02
+
+Identifiant : signalo-test-s2-02-baseline
+
+- Création : 14 décembre 2026 à 08:44:10 UTC.
+- Région : eu-west-3.
+- Moteur : PostgreSQL 15.20.
+- Stockage : 20 Gio.
+- Chiffrement : activé.
+- Type : manuel.
+- État : disponible.
+- Progression : 100 %.
+
+Ce snapshot devient le point de restauration
+privilégié pour la suite du projet.
+
+La base source contenait les deux signalements
+fictifs SIG-DBNV3U et SIG-URK5K6, ainsi que
+leurs notifications Voirie.
+
+La restauration effective de ce nouveau snapshot
+reste à vérifier lors du prochain redémarrage.
+
+Le snapshot S1-08 reste conservé comme point
+de restauration indépendant.
+
 ## Ordre de redémarrage
 
 1. Initialiser les backends Terraform.
-2. Recréer EKS et les passerelles NAT.
+2. Recréer EKS, les passerelles NAT et le projet
+   CodeBuild de recette si nécessaire.
 3. Restaurer PostgreSQL avec la variable
-   rds_snapshot_identifier.
+   rds_snapshot_identifier positionnée sur
+   signalo-test-s2-02-baseline.
 4. Recréer Redis avec le jeton existant conservé
    dans Secrets Manager.
 5. Conserver le bucket S3 et les secrets existants.
@@ -63,7 +96,9 @@ le schéma, les signalements et les notifications.
 - Version du schéma : 1.
 - Comptes signalo_app et signalo_migrate présents.
 - Permissions applicatives conformes.
-- Signalement SIG-DBNV3U présent.
+- Signalements SIG-DBNV3U et SIG-URK5K6 présents.
+- Empreintes SHA256 des quatre objets S3 conformes
+  au bilan evidence/S2-02-validation-suspension.txt.
 - Statut du signalement : in_progress.
 - Photo et miniature accessibles.
 - Notification Voirie présente.
@@ -147,3 +182,29 @@ et ne constituent pas une transaction atomique.
 La séparation des ressources persistantes dans un
 état Terraform indépendant reste une amélioration
 possible.
+
+## Suspension validée le 14 décembre 2026
+
+Les deux plans Terraform ont été appliqués après
+contrôle de leurs empreintes SHA256.
+
+- État test : 42 suppressions, 12 ressources conservées.
+- État partagé : 40 suppressions, 59 ressources conservées.
+- Total : 82 suppressions, 71 ressources conservées.
+
+L'inventaire AWS indépendant confirme l'absence
+des ressources temporaires inspectées.
+
+Les deux snapshots, les quatre secrets, les quatre
+objets photo et miniature, l'image ECR, le descripteur
+CI training et les trois fichiers d'état Terraform
+ont été vérifiés après suspension.
+
+Les quatre journaux CodeBuild restent disponibles.
+
+Les sorties Terraform de recette peuvent rester
+obsolètes après destruction ciblée. Vérifier les
+ressources réelles dans AWS avant toute réutilisation.
+
+Preuve :
+evidence/S2-02-validation-suspension.txt
