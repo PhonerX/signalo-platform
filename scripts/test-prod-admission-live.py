@@ -564,9 +564,189 @@ def main():
         ),
     ])
 
+    cases.extend([
+        (
+            "Annotation de pod non autorisee",
+            web,
+            lambda d: d["spec"]["template"]["metadata"].update(
+                annotations={"validation.example/injection": "true"}
+            ),
+            deployment_policy,
+            "Les annotations du pod sont interdites.",
+        ),
+        (
+            "Annotation de Service non autorisee",
+            service,
+            lambda d: d["metadata"].update(
+                annotations={"validation.example/exposure": "true"}
+            ),
+            "signalo-prod-services",
+            "Les nouvelles annotations sont interdites.",
+        ),
+        (
+            "Alias de l'hote",
+            web,
+            lambda d: pod(d).update(
+                hostAliases=[{
+                    "ip": "192.0.2.10",
+                    "hostnames": ["validation.example"],
+                }]
+            ),
+            deployment_policy,
+            "Les alias de l'hote sont interdits.",
+        ),
+        (
+            "Politique DNS non autorisee",
+            web,
+            lambda d: pod(d).update(dnsPolicy="Default"),
+            deployment_policy,
+            "La configuration DNS personnalisee est interdite.",
+        ),
+        (
+            "Scheduler non autorise",
+            web,
+            lambda d: pod(d).update(
+                schedulerName="validation-scheduler"
+            ),
+            deployment_policy,
+            "Le scheduler standard est obligatoire.",
+        ),
+        (
+            "Port applicatif non autorise",
+            web,
+            lambda d: container(d)["ports"][0].update(
+                containerPort=8080
+            ),
+            deployment_policy,
+            "Ports applicatifs web non conformes.",
+        ),
+        (
+            "Sonde HTTP modifiee",
+            web,
+            lambda d: container(d)["readinessProbe"][
+                "httpGet"
+            ].update(path="/validation"),
+            deployment_policy,
+            "Sonde readinessProbe web non conforme.",
+        ),
+        (
+            "Suspension du Deployment",
+            web,
+            lambda d: d["spec"].update(paused=True),
+            deployment_policy,
+            "La suspension du Deployment est interdite.",
+        ),
+        (
+            "Finalizer non autorise",
+            config,
+            lambda d: d["metadata"].update(
+                finalizers=["validation.example/protection"]
+            ),
+            "signalo-prod-configmaps",
+            "Les finalizers supplementaires sont interdits.",
+        ),
+        (
+            "Label supplementaire",
+            web,
+            lambda d: d["spec"]["template"]["metadata"][
+                "labels"
+            ].update({"validation.example/label": "true"}),
+            deployment_policy,
+            "Labels supplementaires web interdits.",
+        ),
+    ])
+
     for case in cases:
 
         rejected(*case)
+
+    print()
+    print("=== Validation des operations UPDATE ===")
+
+    fixture = copy.deepcopy(web)
+
+    fixture["spec"]["replicas"] = 0
+
+    # Aucun pod applicatif ne doit demarrer.
+    stored = yaml.safe_load(
+        require_success(
+            kubectl(
+                ["create", "-f", "-", "-o", "yaml"],
+                fixture,
+            )
+        )
+    )
+
+    candidate = copy.deepcopy(web)
+
+    candidate["metadata"]["resourceVersion"] = (
+        stored["metadata"]["resourceVersion"]
+    )
+
+    def update_dry_run(document):
+
+        return kubectl(
+            [
+                "replace",
+                "--dry-run=server",
+                "-f", "-",
+                "-o", "name",
+            ],
+            document,
+            impersonate=True,
+        )
+
+    require_success(update_dry_run(candidate))
+
+    print("PASS: UPDATE Deployment conforme")
+
+    invalid = copy.deepcopy(candidate)
+
+    container(invalid)["image"] = (
+        IMAGE_REPOSITORY + "@sha256:" + "d" * 64
+    )
+
+    result = update_dry_run(invalid)
+
+    output = result.stdout + result.stderr
+
+    assert result.returncode != 0, output
+    assert deployment_policy in output, output
+    assert (
+        "L'image doit correspondre a la livraison autorisee."
+        in output
+    ), output
+
+    print("PASS: UPDATE digest non autorise refuse")
+
+    invalid = copy.deepcopy(candidate)
+
+    container(invalid)["env"][0][
+        "valueFrom"
+    ]["secretKeyRef"]["name"] = "db-migrate"
+
+    result = update_dry_run(invalid)
+
+    output = result.stdout + result.stderr
+
+    assert result.returncode != 0, output
+    assert deployment_policy in output, output
+    assert (
+        "References de secrets web non autorisees."
+        in output
+    ), output
+
+    print("PASS: UPDATE secret non autorise refuse")
+
+    require_success(
+        kubectl([
+            "-n", "prod",
+            "delete", "deployment", "signalo-web",
+            "--wait=true",
+        ])
+    )
+
+    print("PASS: Fixture UPDATE supprimee")
 
     print()
     print("=== Protection du parametre admission ===")
@@ -641,9 +821,9 @@ def main():
 
     print("\n=== Resultats ===")
 
-    print(f"Requetes autorisees : {len(resources)}")
-    print(f"Requetes refusees : {len(cases) + 2}")
-    print(f"Total des scenarios : {len(resources) + len(cases) + 2}")
+    print(f"Requetes autorisees : {len(resources) + 1}")
+    print(f"Requetes refusees : {len(cases) + 4}")
+    print(f"Total des scenarios : {len(resources) + len(cases) + 5}")
 
     print("SUCCESS: Admission Kubernetes production validee")
 

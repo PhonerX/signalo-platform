@@ -83,6 +83,24 @@ spec:
   - expression: '!has(variables.container.volumeDevices) || variables.container.volumeDevices.size() ==
       0'
     message: Les peripheriques de stockage sont interdits.
+  - expression: '!has(object.spec.template.metadata.annotations) || object.spec.template.metadata.annotations.size()
+      == 0'
+    message: Les annotations du pod sont interdites.
+  - expression: '!has(variables.pod.hostAliases) || variables.pod.hostAliases.size() == 0'
+    message: Les alias de l'hote sont interdits.
+  - expression: '!has(variables.pod.dnsConfig) && variables.pod.dnsPolicy == ''ClusterFirst'''
+    message: La configuration DNS personnalisee est interdite.
+  - expression: variables.pod.schedulerName == 'default-scheduler'
+    message: Le scheduler standard est obligatoire.
+  - expression: '!has(variables.pod.runtimeClassName)'
+    message: Une RuntimeClass personnalisee est interdite.
+  - expression: '!has(variables.container.ports) || variables.container.ports.all(port, (!has(port.hostPort)
+      || port.hostPort == 0) && (!has(port.hostIP) || port.hostIP == ''''))'
+    message: Les ports de l'hote sont interdits.
+  - expression: '!has(variables.pod.imagePullSecrets) || variables.pod.imagePullSecrets.size() == 0'
+    message: Les secrets de registre supplementaires sont interdits.
+  - expression: '!has(variables.container.workingDir) || variables.container.workingDir == '''''
+    message: Le repertoire de travail personnalise est interdit.
   - expression: has(variables.container.startupProbe) && has(variables.container.startupProbe.httpGet)
       && !has(variables.container.startupProbe.exec) && !has(variables.container.startupProbe.tcpSocket)
       && !has(variables.container.startupProbe.grpc) && (!has(variables.container.startupProbe.httpGet.host)
@@ -102,6 +120,8 @@ spec:
     message: Deployment de production non autorise.
   - expression: object.spec.replicas == 2
     message: Deux replicas sont obligatoires.
+  - expression: '!has(object.spec.paused) || !object.spec.paused'
+    message: La suspension du Deployment est interdite.
   - expression: object.spec.strategy.type == 'RollingUpdate' && object.spec.strategy.rollingUpdate.maxSurge
       == 1 && object.spec.strategy.rollingUpdate.maxUnavailable == 0
     message: La strategie RollingUpdate doit rester conforme.
@@ -110,6 +130,21 @@ spec:
       || !e.configMapRef.optional)) && variables.container.envFrom.exists_one(e, e.configMapRef.name ==
       'signalo-config') && variables.container.envFrom.exists_one(e, e.configMapRef.name == 'signalo-storage')
     message: Les ConfigMaps applicatives autorisees sont obligatoires.
+  - expression: object.metadata.name != 'signalo-web' || (variables.container.startupProbe.httpGet.path
+      == "/health" && variables.container.startupProbe.httpGet.port == "http" && variables.container.startupProbe.httpGet.scheme
+      == 'HTTP' && (!has(variables.container.startupProbe.httpGet.httpHeaders) || variables.container.startupProbe.httpGet.httpHeaders.size()
+      == 0))
+    message: Sonde startupProbe web non conforme.
+  - expression: object.metadata.name != 'signalo-web' || (variables.container.readinessProbe.httpGet.path
+      == "/ready" && variables.container.readinessProbe.httpGet.port == "http" && variables.container.readinessProbe.httpGet.scheme
+      == 'HTTP' && (!has(variables.container.readinessProbe.httpGet.httpHeaders) || variables.container.readinessProbe.httpGet.httpHeaders.size()
+      == 0))
+    message: Sonde readinessProbe web non conforme.
+  - expression: object.metadata.name != 'signalo-web' || (variables.container.livenessProbe.httpGet.path
+      == "/health" && variables.container.livenessProbe.httpGet.port == "http" && variables.container.livenessProbe.httpGet.scheme
+      == 'HTTP' && (!has(variables.container.livenessProbe.httpGet.httpHeaders) || variables.container.livenessProbe.httpGet.httpHeaders.size()
+      == 0))
+    message: Sonde livenessProbe web non conforme.
   - expression: object.metadata.name != 'signalo-web' || (variables.pod.serviceAccountName == 'signalo-web'
       && variables.container.name == 'web' && (!has(variables.container.command) || variables.container.command.size()
       == 0))
@@ -131,6 +166,32 @@ spec:
   - expression: object.metadata.name != 'signalo-web' || (object.spec.template.metadata.labels['app.kubernetes.io/name']
       == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component'] == 'web')
     message: Labels web non conformes.
+  - expression: object.metadata.name != 'signalo-web' || (object.spec.selector.matchLabels.size() == 2
+      && object.spec.selector.matchLabels['app.kubernetes.io/name'] == 'signalo' && object.spec.selector.matchLabels['app.kubernetes.io/component']
+      == 'web' && (!has(object.spec.selector.matchExpressions) || object.spec.selector.matchExpressions.size()
+      == 0))
+    message: Selecteur web non conforme.
+  - expression: object.metadata.name != 'signalo-web' || object.spec.template.metadata.labels.size() ==
+      2
+    message: Labels supplementaires web interdits.
+  - expression: object.metadata.name != 'signalo-web' || (variables.container.ports.size() == 1 && variables.container.ports[0].name
+      == "http" && variables.container.ports[0].containerPort == 8000)
+    message: Ports applicatifs web non conformes.
+  - expression: object.metadata.name != 'signalo-worker' || (variables.container.startupProbe.httpGet.path
+      == "/metrics" && variables.container.startupProbe.httpGet.port == "metrics" && variables.container.startupProbe.httpGet.scheme
+      == 'HTTP' && (!has(variables.container.startupProbe.httpGet.httpHeaders) || variables.container.startupProbe.httpGet.httpHeaders.size()
+      == 0))
+    message: Sonde startupProbe worker non conforme.
+  - expression: object.metadata.name != 'signalo-worker' || (variables.container.readinessProbe.httpGet.path
+      == "/metrics" && variables.container.readinessProbe.httpGet.port == "metrics" && variables.container.readinessProbe.httpGet.scheme
+      == 'HTTP' && (!has(variables.container.readinessProbe.httpGet.httpHeaders) || variables.container.readinessProbe.httpGet.httpHeaders.size()
+      == 0))
+    message: Sonde readinessProbe worker non conforme.
+  - expression: object.metadata.name != 'signalo-worker' || (variables.container.livenessProbe.httpGet.path
+      == "/metrics" && variables.container.livenessProbe.httpGet.port == "metrics" && variables.container.livenessProbe.httpGet.scheme
+      == 'HTTP' && (!has(variables.container.livenessProbe.httpGet.httpHeaders) || variables.container.livenessProbe.httpGet.httpHeaders.size()
+      == 0))
+    message: Sonde livenessProbe worker non conforme.
   - expression: object.metadata.name != 'signalo-worker' || (variables.pod.serviceAccountName == 'signalo-worker'
       && variables.container.name == 'worker' && variables.container.command == ['python', '-m', 'signalo',
       'worker'])
@@ -148,6 +209,26 @@ spec:
   - expression: object.metadata.name != 'signalo-worker' || (object.spec.template.metadata.labels['app.kubernetes.io/name']
       == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component'] == 'worker')
     message: Labels worker non conformes.
+  - expression: object.metadata.name != 'signalo-worker' || (object.spec.selector.matchLabels.size() ==
+      2 && object.spec.selector.matchLabels['app.kubernetes.io/name'] == 'signalo' && object.spec.selector.matchLabels['app.kubernetes.io/component']
+      == 'worker' && (!has(object.spec.selector.matchExpressions) || object.spec.selector.matchExpressions.size()
+      == 0))
+    message: Selecteur worker non conforme.
+  - expression: object.metadata.name != 'signalo-worker' || object.spec.template.metadata.labels.size()
+      == 2
+    message: Labels supplementaires worker interdits.
+  - expression: object.metadata.name != 'signalo-worker' || (variables.container.ports.size() == 1 &&
+      variables.container.ports[0].name == "metrics" && variables.container.ports[0].containerPort ==
+      9101)
+    message: Ports applicatifs worker non conformes.
+  - expression: '!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0'
+    message: Les references de proprietaires sont interdites.
+  - expression: '!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0'
+    message: Les finalizers supplementaires sont interdits.
+  - expression: '!has(object.metadata.annotations) || object.metadata.annotations.all(k, request.operation
+      == ''UPDATE'' && has(oldObject.metadata.annotations) && k in oldObject.metadata.annotations && object.metadata.annotations[k]
+      == oldObject.metadata.annotations[k])'
+    message: Les nouvelles annotations sont interdites.
   paramKind:
     apiVersion: v1
     kind: ConfigMap
@@ -253,6 +334,24 @@ spec:
   - expression: '!has(variables.container.volumeDevices) || variables.container.volumeDevices.size() ==
       0'
     message: Les peripheriques de stockage sont interdits.
+  - expression: '!has(object.spec.template.metadata.annotations) || object.spec.template.metadata.annotations.size()
+      == 0'
+    message: Les annotations du pod sont interdites.
+  - expression: '!has(variables.pod.hostAliases) || variables.pod.hostAliases.size() == 0'
+    message: Les alias de l'hote sont interdits.
+  - expression: '!has(variables.pod.dnsConfig) && variables.pod.dnsPolicy == ''ClusterFirst'''
+    message: La configuration DNS personnalisee est interdite.
+  - expression: variables.pod.schedulerName == 'default-scheduler'
+    message: Le scheduler standard est obligatoire.
+  - expression: '!has(variables.pod.runtimeClassName)'
+    message: Une RuntimeClass personnalisee est interdite.
+  - expression: '!has(variables.container.ports) || variables.container.ports.all(port, (!has(port.hostPort)
+      || port.hostPort == 0) && (!has(port.hostIP) || port.hostIP == ''''))'
+    message: Les ports de l'hote sont interdits.
+  - expression: '!has(variables.pod.imagePullSecrets) || variables.pod.imagePullSecrets.size() == 0'
+    message: Les secrets de registre supplementaires sont interdits.
+  - expression: '!has(variables.container.workingDir) || variables.container.workingDir == '''''
+    message: Le repertoire de travail personnalise est interdit.
   - expression: object.metadata.name.matches('^signalo-migrate(-[a-z0-9-]+)?$')
     message: Seuls les jobs de migration sont autorises.
   - expression: object.spec.completions == 1 && object.spec.parallelism == 1 && object.spec.backoffLimit
@@ -276,6 +375,14 @@ spec:
   - expression: object.spec.template.metadata.labels['app.kubernetes.io/name'] == 'signalo' && object.spec.template.metadata.labels['app.kubernetes.io/component']
       == 'migration'
     message: Les labels de migration sont obligatoires.
+  - expression: '!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0'
+    message: Les references de proprietaires sont interdites.
+  - expression: '!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0'
+    message: Les finalizers supplementaires sont interdits.
+  - expression: '!has(object.metadata.annotations) || object.metadata.annotations.all(k, request.operation
+      == ''UPDATE'' && has(oldObject.metadata.annotations) && k in oldObject.metadata.annotations && object.metadata.annotations[k]
+      == oldObject.metadata.annotations[k])'
+    message: Les nouvelles annotations sont interdites.
   paramKind:
     apiVersion: v1
     kind: ConfigMap
@@ -340,6 +447,14 @@ spec:
       == 'signalo' && object.spec.selector['app.kubernetes.io/component'] == 'worker' && object.spec.ports[0].protocol
       == 'TCP' && object.spec.ports[0].port == 9101 && object.spec.ports[0].targetPort == 'metrics')
     message: Configuration du service worker non conforme.
+  - expression: '!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0'
+    message: Les references de proprietaires sont interdites.
+  - expression: '!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0'
+    message: Les finalizers supplementaires sont interdits.
+  - expression: '!has(object.metadata.annotations) || object.metadata.annotations.all(k, request.operation
+      == ''UPDATE'' && has(oldObject.metadata.annotations) && k in oldObject.metadata.annotations && object.metadata.annotations[k]
+      == oldObject.metadata.annotations[k])'
+    message: Les nouvelles annotations sont interdites.
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -392,6 +507,14 @@ spec:
   - expression: object.metadata.name != 'signalo-storage' || (params != null && has(params.data) && 'S3_BUCKET'
       in params.data && object.data['S3_BUCKET'] == params.data['S3_BUCKET'])
     message: Le bucket doit correspondre au stockage autorise.
+  - expression: '!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0'
+    message: Les references de proprietaires sont interdites.
+  - expression: '!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0'
+    message: Les finalizers supplementaires sont interdits.
+  - expression: '!has(object.metadata.annotations) || object.metadata.annotations.all(k, request.operation
+      == ''UPDATE'' && has(oldObject.metadata.annotations) && k in oldObject.metadata.annotations && object.metadata.annotations[k]
+      == oldObject.metadata.annotations[k])'
+    message: Les nouvelles annotations sont interdites.
   paramKind:
     apiVersion: v1
     kind: ConfigMap
@@ -445,6 +568,14 @@ spec:
       && (!has(object.spec.selector.matchExpressions) || object.spec.selector.matchExpressions.size()
       == 0)
     message: Le budget doit cibler le workload autorise.
+  - expression: '!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0'
+    message: Les references de proprietaires sont interdites.
+  - expression: '!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0'
+    message: Les finalizers supplementaires sont interdits.
+  - expression: '!has(object.metadata.annotations) || object.metadata.annotations.all(k, request.operation
+      == ''UPDATE'' && has(oldObject.metadata.annotations) && k in oldObject.metadata.annotations && object.metadata.annotations[k]
+      == oldObject.metadata.annotations[k])'
+    message: Les nouvelles annotations sont interdites.
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

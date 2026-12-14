@@ -62,7 +62,7 @@ def policy(name, group, version, resource, checks, variables=None):
                 f"{literal(GROUP)} in request.userInfo.groups"
             ),
         }],
-        "validations": checks,
+        "validations": checks + metadata_checks(),
     }
 
     if name in PARAMETERIZED_POLICIES:
@@ -99,6 +99,79 @@ def policy(name, group, version, resource, checks, variables=None):
         }
 
     return [definition, binding]
+
+def metadata_checks():
+
+    return [
+        validation(
+            "!has(object.metadata.ownerReferences) || "
+            "object.metadata.ownerReferences.size() == 0",
+            "Les references de proprietaires sont interdites.",
+        ),
+        validation(
+            "!has(object.metadata.finalizers) || "
+            "object.metadata.finalizers.size() == 0",
+            "Les finalizers supplementaires sont interdits.",
+        ),
+        validation(
+            "!has(object.metadata.annotations) || "
+            "object.metadata.annotations.all(k, "
+            "request.operation == 'UPDATE' && "
+            "has(oldObject.metadata.annotations) && "
+            "k in oldObject.metadata.annotations && "
+            "object.metadata.annotations[k] == "
+            "oldObject.metadata.annotations[k])",
+            "Les nouvelles annotations sont interdites.",
+        ),
+    ]
+
+
+def additional_pod_checks():
+
+    p = "variables.pod"
+    c = "variables.container"
+
+    return [
+        validation(
+            "!has(object.spec.template.metadata.annotations) || "
+            "object.spec.template.metadata.annotations.size() == 0",
+            "Les annotations du pod sont interdites.",
+        ),
+        validation(
+            f"!has({p}.hostAliases) || "
+            f"{p}.hostAliases.size() == 0",
+            "Les alias de l'hote sont interdits.",
+        ),
+        validation(
+            f"!has({p}.dnsConfig) && "
+            f"{p}.dnsPolicy == 'ClusterFirst'",
+            "La configuration DNS personnalisee est interdite.",
+        ),
+        validation(
+            f"{p}.schedulerName == 'default-scheduler'",
+            "Le scheduler standard est obligatoire.",
+        ),
+        validation(
+            f"!has({p}.runtimeClassName)",
+            "Une RuntimeClass personnalisee est interdite.",
+        ),
+        validation(
+            f"!has({c}.ports) || {c}.ports.all(port, "
+            "(!has(port.hostPort) || port.hostPort == 0) && "
+            "(!has(port.hostIP) || port.hostIP == ''))",
+            "Les ports de l'hote sont interdits.",
+        ),
+        validation(
+            f"!has({p}.imagePullSecrets) || "
+            f"{p}.imagePullSecrets.size() == 0",
+            "Les secrets de registre supplementaires sont interdits.",
+        ),
+        validation(
+            f"!has({c}.workingDir) || {c}.workingDir == ''",
+            "Le repertoire de travail personnalise est interdit.",
+        ),
+    ]
+
 
 def common_pod_checks():
 
@@ -320,7 +393,11 @@ def pod_variables():
 
 def deployments():
 
-    checks = common_pod_checks() + probe_checks()
+    checks = (
+        common_pod_checks()
+        + additional_pod_checks()
+        + probe_checks()
+    )
 
     p = "variables.pod"
     c = "variables.container"
@@ -334,6 +411,10 @@ def deployments():
         validation(
             "object.spec.replicas == 2",
             "Deux replicas sont obligatoires.",
+        ),
+        validation(
+            "!has(object.spec.paused) || !object.spec.paused",
+            "La suspension du Deployment est interdite.",
         ),
         validation(
             "object.spec.strategy.type == 'RollingUpdate' && "
@@ -368,6 +449,37 @@ def deployments():
             f"{c}.command == ['python', '-m', 'signalo', 'worker']"
         )
 
+        for probe in (
+            "startupProbe",
+            "readinessProbe",
+            "livenessProbe",
+        ):
+
+            expected_path = (
+                "/ready" if probe == "readinessProbe" else "/health"
+            ) if component == "web" else "/metrics"
+
+            expected_port = (
+                "http" if component == "web" else "metrics"
+            )
+
+            checks.append(
+                validation(
+                    prefix + "(" +
+                    f"{c}.{probe}.httpGet.path == "
+                    + literal(expected_path)
+                    + " && "
+                    + f"{c}.{probe}.httpGet.port == "
+                    + literal(expected_port)
+                    + " && "
+                    + f"{c}.{probe}.httpGet.scheme == 'HTTP' && "
+                    + f"(!has({c}.{probe}.httpGet.httpHeaders) || "
+                    + f"{c}.{probe}.httpGet.httpHeaders.size() == 0)"
+                    + ")",
+                    f"Sonde {probe} {component} non conforme.",
+                )
+            )
+
         checks.extend([
             validation(
                 prefix + "(" +
@@ -391,6 +503,35 @@ def deployments():
                 ")",
                 f"Labels {component} non conformes.",
             ),
+            validation(
+                prefix + "(" +
+                "object.spec.selector.matchLabels.size() == 2 && "
+                "object.spec.selector.matchLabels"
+                "['app.kubernetes.io/name'] == 'signalo' && "
+                "object.spec.selector.matchLabels"
+                "['app.kubernetes.io/component'] == "
+                f"'{component}' && "
+                "(!has(object.spec.selector.matchExpressions) || "
+                "object.spec.selector.matchExpressions.size() == 0)"
+                ")",
+                f"Selecteur {component} non conforme.",
+            ),
+            validation(
+                prefix +
+                "object.spec.template.metadata.labels.size() == 2",
+                f"Labels supplementaires {component} interdits.",
+            ),
+            validation(
+                prefix + "(" +
+                f"{c}.ports.size() == 1 && "
+                f"{c}.ports[0].name == "
+                + literal("http" if component == "web" else "metrics")
+                + " && "
+                + f"{c}.ports[0].containerPort == "
+                + str(8000 if component == "web" else 9101)
+                + ")",
+                f"Ports applicatifs {component} non conformes.",
+            ),
         ])
 
     return policy(
@@ -407,7 +548,7 @@ def jobs():
     p = "variables.pod"
     c = "variables.container"
 
-    checks = common_pod_checks()
+    checks = common_pod_checks() + additional_pod_checks()
 
     checks.extend([
         validation(
